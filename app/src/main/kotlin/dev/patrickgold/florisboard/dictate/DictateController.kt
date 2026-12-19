@@ -52,6 +52,7 @@ import dev.patrickgold.florisboard.dictate.cloud.DictateCloud
 import dev.patrickgold.florisboard.dictate.cloud.DictateCloudApi
 import dev.patrickgold.florisboard.dictate.data.prompts.CommandTrigger
 import dev.patrickgold.florisboard.dictate.data.prompts.DictatePromptDefaults
+import dev.patrickgold.florisboard.dictate.data.prompts.PromptIcon
 import dev.patrickgold.florisboard.dictate.data.prompts.PromptModel
 import dev.patrickgold.florisboard.dictate.data.prompts.PromptsDatabaseHelper
 import dev.patrickgold.florisboard.dictate.data.prompts.snippetBody
@@ -153,6 +154,9 @@ import java.util.concurrent.atomic.AtomicLong
 object DictateController {
 
     private const val LATENCY_LOG_TAG = "DictateLatency"
+
+    // Personal fork: the language live translation writes in.
+    private const val LIVE_TRANSLATE_TARGET = "en"
     private val latencyFlowIds = AtomicLong()
 
     /** Correlates privacy-safe phase timings for one batch transcription without logging its contents. */
@@ -1023,6 +1027,7 @@ object DictateController {
             is UiState.Rewording -> cancelRewording()
             else -> {
                 outputTarget = target
+                liveTranslateKey = null
                 startRecording(context)
             }
         }
@@ -2950,16 +2955,27 @@ object DictateController {
      */
     private fun openRealtimeSession(appContext: Context): ((ByteArray, Int) -> Unit)? {
         realtimeHidden = false
+        // Personal fork: taken once, so it can never carry over to the next recording.
+        val translateKey = liveTranslateKey
+        liveTranslateKey = null
+        liveTranslateSession = false
         // System voice input (#67) always records in plain batch mode — the RecognitionService callback
         // returns one final result, so there's no realtime streaming/composing to wire up here.
         if (outputTarget == OutputTarget.RECOGNITION_SERVICE) return null
         // On-device live model (#233) wins over the cloud lookup: the local provider has no API key, so
-        // realtimeApiForActiveAccount() would reject it before ever getting here.
-        val localModelDir = localStreamingModelDir(appContext)
-        val api = if (localModelDir != null) null else realtimeApiForActiveAccount() ?: return null
+        // realtimeApiForActiveAccount() would reject it before ever getting here. Live translation runs on
+        // OpenAI whatever the transcription account is, and whether or not real-time mode is on.
+        val localModelDir = if (translateKey != null) null else localStreamingModelDir(appContext)
+        val api = when {
+            translateKey != null -> RealtimeApi.OPENAI
+            localModelDir != null -> null
+            else -> realtimeApiForActiveAccount() ?: return null
+        }
         val account = transcriptionAccount()
         val preset = presetFor(account)
-        val model = if (localModelDir != null) {
+        val model = if (translateKey != null) {
+            "gpt-realtime-translate"
+        } else if (localModelDir != null) {
             localModelDir.name
         } else {
             // A self-hosted server (#249) has no catalog to default from and usually serves whatever model
@@ -3096,7 +3112,12 @@ object DictateController {
             override fun onClosed() { closed.complete(Unit) }
         }
         val session = runCatching {
-            if (localModelDir != null) {
+            if (translateKey != null) {
+                RealtimeClient.openTranslation(
+                    translateKey, LIVE_TRANSLATE_TARGET, callbacks,
+                    proxy = prefs.dictate.dictateProxyConfig(),
+                ).also { liveTranslateSession = true }
+            } else if (localModelDir != null) {
                 // Same idle-unload budget the batch path uses, so a live model doesn't sit in RAM either.
                 LocalTranscriptionProvider.setIdleUnloadMillis(
                     prefs.dictate.localModelUnloadMinutes.get() * 60_000L,
@@ -3196,6 +3217,8 @@ object DictateController {
     private fun stopRealtimeAndFinalize(context: Context) {
         val session = realtimeSession
         realtimeSession = null
+        val translated = liveTranslateSession
+        liveTranslateSession = false
         realtimeContext = null
         val activeRecorder = recorder
         recorder = null
@@ -3281,6 +3304,11 @@ object DictateController {
                     language = prefs.dictate.activeInputLanguage.get().takeIf { it != DictateLanguages.DETECT } ?: "",
                     source = DictateHistorySource.REALTIME,
                 )
+                // Personal fork: a live translation's transcript already is the translation, so the
+                // voice prompt queued as its fallback has nothing left to do.
+                if (translated) {
+                    _pendingPrompts.value = _pendingPrompts.value.filterNot { it.icon == PromptIcon.VOICE_TRANSLATE }
+                }
                 finalizeAndCommit(
                     appContext, transcript, recordedSeconds, live, alreadyFormatted = false,
                     finalizeViaComposing = true, capture = rtCapture, handedOver = realtimeHandedOver,
@@ -5103,6 +5131,16 @@ object DictateController {
      * prompt already queued, so the finished transcript goes through it and only its result lands in the
      * field. Tapped while recording, it queues the prompt if it is not yet and stops.
      */
+    // Personal fork: the OpenAI key the next recording's live translation runs on, set by [startVoicePrompt]
+    // and taken by [openRealtimeSession]. Null = an ordinary recording.
+    @Volatile private var liveTranslateKey: String? = null
+    // Whether the running realtime session translates (its transcript is already the translation).
+    @Volatile private var liveTranslateSession = false
+
+    /** The OpenAI key live translation can use: the OpenAI account's, if one is set up. */
+    private fun liveTranslateKeyOrNull(): String? =
+        prefs.dictate.providerAccounts.get()[ProviderRegistry.OPENAI.id]?.apiKey?.takeIf { it.isNotBlank() }
+
     fun startVoicePrompt(context: Context, prompt: PromptModel, target: OutputTarget = OutputTarget.IME) {
         when (_state.value) {
             is UiState.Recording -> {
@@ -5115,11 +5153,16 @@ object DictateController {
             else -> {
                 if (discardingBar) return
                 outputTarget = target
+                // Live translation streams the English while the user speaks. The prompt stays queued as
+                // the fallback: if the stream fails, the recording is transcribed and translated by it.
+                liveTranslateKey = liveTranslateKeyOrNull()
                 startRecording(context)
                 // Only once a recording is actually under way: a start refused for a missing key would
                 // otherwise leave the prompt queued for whatever dictation comes next.
                 if (_state.value is UiState.Recording || startJob?.isCompleted == false) {
                     _pendingPrompts.value = listOf(prompt)
+                } else {
+                    liveTranslateKey = null
                 }
             }
         }
@@ -5141,6 +5184,7 @@ object DictateController {
                 // field for the floating button's freeform voice command (issue #230). Same as onMicClick.
                 outputTarget = target
                 livePromptArmed = true
+                liveTranslateKey = null
                 startRecording(context)
             }
         }
