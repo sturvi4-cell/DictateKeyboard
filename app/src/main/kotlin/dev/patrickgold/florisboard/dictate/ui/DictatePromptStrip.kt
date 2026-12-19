@@ -30,8 +30,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ShortText
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material.icons.filled.Spellcheck
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -47,6 +50,7 @@ import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.jetpref.datastore.model.collectAsState
 import dev.patrickgold.florisboard.dictate.DictateController
+import dev.patrickgold.florisboard.dictate.data.prompts.PromptIcon
 import dev.patrickgold.florisboard.dictate.data.prompts.PromptModel
 import dev.patrickgold.florisboard.dictate.data.prompts.snippetBody
 import dev.patrickgold.florisboard.ime.input.LocalInputFeedbackController
@@ -312,6 +316,11 @@ internal fun DictateLivePromptChip(
  *  - free prompt (generates from the instruction) → sparkle glyph
  */
 internal fun dictatePromptIcon(prompt: PromptModel): ImageVector {
+    when (prompt.icon) {
+        PromptIcon.SPELLCHECK -> return Icons.Default.Spellcheck
+        PromptIcon.IMPROVE -> return Icons.Default.AutoFixHigh
+        PromptIcon.TRANSLATE -> return Icons.Default.Translate
+    }
     return when {
         prompt.snippetBody() != null -> Icons.AutoMirrored.Filled.ShortText
         prompt.requiresSelection -> Icons.Default.SelectAll

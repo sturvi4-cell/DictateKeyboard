@@ -51,6 +51,9 @@ data class PromptModel(
     // the moment the row is deleted. Deliberately part of the row: three call sites already forgot to
     // keep the old parallel set in sync.
     var libraryId: String? = null,
+    // Personal fork: the icon shown for this prompt on the keyboard, by [PromptIcon] key. Null = the icon
+    // of the prompt's type.
+    var icon: String? = null,
 ) {
     /**
      * The prompt's reasoning level, read from what it stores (see [DictateReasoningEffort.storedFor]). Not a

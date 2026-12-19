@@ -60,7 +60,7 @@ class PromptsDatabaseHelper private constructor(
         db.execSQL(
             "CREATE TABLE PROMPTS (ID INTEGER PRIMARY KEY, POS INTEGER, NAME TEXT, PROMPT TEXT, " +
                 "REQUIRES_SELECTION BOOLEAN, AUTO_APPLY BOOLEAN DEFAULT 0, REASONING_EFFORT TEXT, " +
-                "REASONING_EFFORT_CUSTOM TEXT, TRIGGER_WORD TEXT, LIBRARY_ID TEXT)"
+                "REASONING_EFFORT_CUSTOM TEXT, TRIGGER_WORD TEXT, LIBRARY_ID TEXT, ICON TEXT)"
         )
         // Seed the example prompts for fresh installs only (existing users skip onCreate). These are
         // the same defaults the legacy Dictate app shipped, resolved from string resources so they are
@@ -72,6 +72,7 @@ class PromptsDatabaseHelper private constructor(
                 put("PROMPT", context.getString(seed.promptRes))
                 put("REQUIRES_SELECTION", if (seed.requiresSelection) 1 else 0)
                 put("AUTO_APPLY", 0)
+                put("ICON", seed.icon)
             }
             db.insert("PROMPTS", null, cv)
         }
@@ -104,6 +105,10 @@ class PromptsDatabaseHelper private constructor(
         if (oldVersion < 7) {
             removeUnusedSeeds(db)
         }
+        if (oldVersion < 8) {
+            db.execSQL("ALTER TABLE PROMPTS ADD COLUMN ICON TEXT")
+            iconSeededPrompts(db)
+        }
     }
 
     /**
@@ -117,6 +122,19 @@ class PromptsDatabaseHelper private constructor(
             .flatMap { listOf(context.getString(it), english.getString(it)) }
             .distinct()
         texts.forEach { db.delete("PROMPTS", "PROMPT = ?", arrayOf(it)) }
+    }
+
+    /** Gives the starter prompts still holding their seeded text the icon their seed now carries. */
+    private fun iconSeededPrompts(db: SQLiteDatabase) {
+        val englishConfig = Configuration(context.resources.configuration).apply { setLocale(Locale.ENGLISH) }
+        val english = context.createConfigurationContext(englishConfig)
+        defaultSeeds().forEach { seed ->
+            val icon = seed.icon ?: return@forEach
+            listOf(context.getString(seed.promptRes), english.getString(seed.promptRes)).distinct().forEach { text ->
+                val cv = ContentValues().apply { put("ICON", icon) }
+                db.update("PROMPTS", cv, "PROMPT = ? AND ICON IS NULL", arrayOf(text))
+            }
+        }
     }
 
     fun add(model: PromptModel): Int {
@@ -224,6 +242,7 @@ class PromptsDatabaseHelper private constructor(
         put("REASONING_EFFORT_CUSTOM", reasoningEffortCustom?.takeIf { it.isNotBlank() })
         put("TRIGGER_WORD", trigger?.takeIf { it.isNotBlank() })
         put("LIBRARY_ID", libraryId?.takeIf { it.isNotBlank() })
+        put("ICON", icon?.takeIf { it.isNotBlank() })
     }
 
     private fun android.database.Cursor.toPromptModel(): PromptModel {
@@ -241,6 +260,8 @@ class PromptsDatabaseHelper private constructor(
         // library", which is the safe answer — the content fallback still catches old imports.
         val libraryIdx = getColumnIndex("LIBRARY_ID")
         val libraryId = if (libraryIdx >= 0 && !isNull(libraryIdx)) getString(libraryIdx) else null
+        val iconIdx = getColumnIndex("ICON")
+        val icon = if (iconIdx >= 0 && !isNull(iconIdx)) getString(iconIdx) else null
         val prompt = getString(getColumnIndexOrThrow("PROMPT"))
         val autoApply = getInt(getColumnIndexOrThrow("AUTO_APPLY")) == 1
         return PromptModel(
@@ -260,16 +281,17 @@ class PromptsDatabaseHelper private constructor(
             reasoningEffortCustom = reasoningCustom,
             trigger = trigger,
             libraryId = libraryId,
+            icon = icon,
         )
     }
 
-    private data class Seed(val nameRes: Int, val promptRes: Int, val requiresSelection: Boolean)
+    private data class Seed(val nameRes: Int, val promptRes: Int, val requiresSelection: Boolean, val icon: String? = null)
 
     companion object {
         const val DATABASE_NAME = "prompts.db"
         // Bump this with EVERY new column, or onUpgrade never runs and the very next write dies with
         // "no such column" on an existing user's database (that is exactly what v5 shipped broken as).
-        const val DATABASE_VERSION = 7
+        const val DATABASE_VERSION = 8
 
         @Volatile
         private var instance: PromptsDatabaseHelper? = null
@@ -288,9 +310,9 @@ class PromptsDatabaseHelper private constructor(
         // Personal fork: only the three rewrite-the-selection editors that are actually used. The rest of
         // the original starter set is listed in [removedSeeds] so an existing database drops them once.
         private fun defaultSeeds() = listOf(
-            Seed(R.string.dictate__example_prompt_fix_grammar_name, R.string.dictate__example_prompt_fix_grammar_prompt, true),
-            Seed(R.string.dictate__example_prompt_improve_name, R.string.dictate__example_prompt_improve_prompt, true),
-            Seed(R.string.dictate__example_prompt_translate_name, R.string.dictate__example_prompt_translate_prompt, true),
+            Seed(R.string.dictate__example_prompt_fix_grammar_name, R.string.dictate__example_prompt_fix_grammar_prompt, true, PromptIcon.SPELLCHECK),
+            Seed(R.string.dictate__example_prompt_improve_name, R.string.dictate__example_prompt_improve_prompt, true, PromptIcon.IMPROVE),
+            Seed(R.string.dictate__example_prompt_translate_name, R.string.dictate__example_prompt_translate_prompt, true, PromptIcon.TRANSLATE),
         )
 
         // The original starter prompts this fork no longer ships. Removed from an existing database by
