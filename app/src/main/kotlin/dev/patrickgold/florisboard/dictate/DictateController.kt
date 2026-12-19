@@ -52,6 +52,7 @@ import dev.patrickgold.florisboard.dictate.cloud.DictateCloud
 import dev.patrickgold.florisboard.dictate.cloud.DictateCloudApi
 import dev.patrickgold.florisboard.dictate.data.prompts.CommandTrigger
 import dev.patrickgold.florisboard.dictate.data.prompts.DictatePromptDefaults
+import dev.patrickgold.florisboard.dictate.data.prompts.PromptIcon
 import dev.patrickgold.florisboard.dictate.data.prompts.PromptModel
 import dev.patrickgold.florisboard.dictate.data.prompts.PromptsDatabaseHelper
 import dev.patrickgold.florisboard.dictate.data.prompts.snippetBody
@@ -153,6 +154,9 @@ import java.util.concurrent.atomic.AtomicLong
 object DictateController {
 
     private const val LATENCY_LOG_TAG = "DictateLatency"
+
+    // Personal fork: OpenAI's audio-in chat model voice translate sends the recording to.
+    private const val VOICE_TRANSLATE_AUDIO_MODEL = "gpt-audio-1.5"
     private val latencyFlowIds = AtomicLong()
 
     /** Correlates privacy-safe phase timings for one batch transcription without logging its contents. */
@@ -2088,11 +2092,16 @@ object DictateController {
         fallbackAccount: ProviderAccount? = null,
     ) {
         logLatency(latencyTrace, "transcribeEntered")
-        val account = fallbackAccount ?: if (forceLocal) localTranscriptionAccount() else transcriptionAccount()
+        // Personal fork: a voice translate goes to OpenAI's audio model in one request — it hears the whole
+        // recording and returns the cleaned-up English, with no separate transcription and rewording step.
+        val voiceTranslatePrompt = if (forceLocal || isReplay || fallbackAccount != null) null else
+            _pendingPrompts.value.firstOrNull { it.icon == PromptIcon.VOICE_TRANSLATE }?.prompt?.takeIf { it.isNotBlank() }
+        val voiceTranslateAccount = voiceTranslatePrompt?.let { voiceTranslateAccountOrNull() }
+        val account = voiceTranslateAccount ?: fallbackAccount ?: if (forceLocal) localTranscriptionAccount() else transcriptionAccount()
         val apiKey = account.apiKey
-        val preset = presetFor(account)
+        val preset = if (voiceTranslateAccount != null) ProviderRegistry.OPENAI else presetFor(account)
         val appContext = context.applicationContext
-        val model = transcriptionModelFor(
+        val model = if (voiceTranslateAccount != null) VOICE_TRANSLATE_AUDIO_MODEL else transcriptionModelFor(
             appContext, account, preset, ProviderRegistry.OPENAI.defaultTranscriptionModel.orEmpty(),
         )
         // History metadata (issue #140), resolved once so the success (capture) and EVERY failure path —
@@ -2299,7 +2308,8 @@ object DictateController {
                 // and formats together. The conditions live in [singleCallApplies] because the rewording
                 // path has to ask the same question — that is what tells it whether this model is also the
                 // rewording model (issue #313).
-                val chatAudio = singleCallApplies(account.transcriptionViaChat, preset, model)
+                val chatAudio = voiceTranslateAccount != null ||
+                    singleCallApplies(account.transcriptionViaChat, preset, model)
                 // Pack it for the wire (issue #281). Recording stays WAV — the raw PCM is what feeds
                 // realtime, the silence gate and Smart Turn — but WAV is 32 kB per second, so a 25 MB
                 // provider limit arrives after 13½ minutes and a 14-minute dictation is simply refused.
@@ -2350,11 +2360,16 @@ object DictateController {
                     expectedLanguages = if (chatAudio) emptyList() else expectedLanguages(),
                     // Non-chat: style/punctuation prompt biases recognition (roadmap 2.4 / 4.11).
                     // Chat-audio: the full instruction (language + style + all auto-formatting) in one go.
-                    prompt = if (chatAudio) buildChatAudioInstruction(appContext) else transcriptionStylePrompt(prefs),
+                    prompt = when {
+                        voiceTranslateAccount != null -> voiceTranslatePrompt
+                        chatAudio -> buildChatAudioInstruction(appContext)
+                        else -> transcriptionStylePrompt(prefs)
+                    },
                     // The same words one by one, for the providers that take a list (#466). Single-call has
                     // them in its instruction already.
                     vocabulary = if (chatAudio) emptyList() else customWordList(prefs),
-                    reasoningEffort = transcriptionReasoningWire(account, preset, model, chatAudio),
+                    reasoningEffort = if (voiceTranslateAccount != null) null else
+                        transcriptionReasoningWire(account, preset, model, chatAudio),
                 )
                 val providerStartedNanos = SystemClock.elapsedRealtimeNanos()
                 val result = if (preset.transcriptionApi == TranscriptionApi.LOCAL_ONDEVICE) {
@@ -2383,7 +2398,10 @@ object DictateController {
                         ).transcribe(
                             request,
                             onRetry = { attempt -> setTranscribing(attempt, via = via) },
-                        )
+                        ).also {
+                            // Already the translation: the queued prompt has nothing left to do.
+                            if (voiceTranslateAccount != null) dropVoiceTranslatePrompt()
+                        }
                     } catch (e: DictateApiException) {
                         // A provider that will not take the m4a gets the WAV instead (#281). Three of the
                         // supported providers were added after recording became WAV and have never been
@@ -2950,6 +2968,10 @@ object DictateController {
      */
     private fun openRealtimeSession(appContext: Context): ((ByteArray, Int) -> Unit)? {
         realtimeHidden = false
+        // Personal fork: a voice translate is recorded whole and sent in one request (see [transcribe]).
+        val voiceTranslate = voiceTranslateArmed
+        voiceTranslateArmed = false
+        if (voiceTranslate) return null
         // System voice input (#67) always records in plain batch mode — the RecognitionService callback
         // returns one final result, so there's no realtime streaming/composing to wire up here.
         if (outputTarget == OutputTarget.RECOGNITION_SERVICE) return null
@@ -5103,6 +5125,18 @@ object DictateController {
      * prompt already queued, so the finished transcript goes through it and only its result lands in the
      * field. Tapped while recording, it queues the prompt if it is not yet and stops.
      */
+    // Personal fork: set while a voice-translate recording starts, so it is recorded whole (no realtime
+    // stream) and can go to OpenAI's audio model in one request. Read and cleared by [openRealtimeSession].
+    @Volatile private var voiceTranslateArmed = false
+
+    /** The OpenAI account, if it has a key: voice translate sends the recording straight to its audio model. */
+    private fun voiceTranslateAccountOrNull(): ProviderAccount? =
+        prefs.dictate.providerAccounts.get()[ProviderRegistry.OPENAI.id]?.takeIf { it.apiKey.isNotBlank() }
+
+    private fun dropVoiceTranslatePrompt() {
+        _pendingPrompts.value = _pendingPrompts.value.filterNot { it.icon == PromptIcon.VOICE_TRANSLATE }
+    }
+
     fun startVoicePrompt(context: Context, prompt: PromptModel, target: OutputTarget = OutputTarget.IME) {
         when (_state.value) {
             is UiState.Recording -> {
@@ -5115,11 +5149,14 @@ object DictateController {
             else -> {
                 if (discardingBar) return
                 outputTarget = target
+                voiceTranslateArmed = voiceTranslateAccountOrNull() != null
                 startRecording(context)
                 // Only once a recording is actually under way: a start refused for a missing key would
                 // otherwise leave the prompt queued for whatever dictation comes next.
                 if (_state.value is UiState.Recording || startJob?.isCompleted == false) {
                     _pendingPrompts.value = listOf(prompt)
+                } else {
+                    voiceTranslateArmed = false
                 }
             }
         }
