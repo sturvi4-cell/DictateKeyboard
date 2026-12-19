@@ -5137,8 +5137,8 @@ object DictateController {
     // Whether the running realtime session translates (its transcript is already the translation).
     @Volatile private var liveTranslateSession = false
 
-    /** The OpenAI key live translation can use: the OpenAI account's, if one is set up. */
-    private fun liveTranslateKeyOrNull(): String? =
+    /** The OpenAI key live translation runs on, when the setting is on and the OpenAI account has one. */
+    private fun liveTranslateKeyOrNull(): String? = if (!prefs.dictate.voiceTranslateLive.get()) null else
         prefs.dictate.providerAccounts.get()[ProviderRegistry.OPENAI.id]?.apiKey?.takeIf { it.isNotBlank() }
 
     fun startVoicePrompt(context: Context, prompt: PromptModel, target: OutputTarget = OutputTarget.IME) {

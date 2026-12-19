@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.ListAlt
 import androidx.compose.material.icons.filled.ModelTraining
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -103,6 +104,14 @@ fun DictateRewordingScreen() = FlorisScreen {
                 stringRes(R.string.dictate__manage_prompts_summary, "count" to promptCount)
             },
             onClick = { navController.navigate(Routes.Settings.DictatePrompts()) },
+        )
+
+        // Personal fork: how the voice-translate button translates.
+        SwitchPreference(
+            prefs.dictate.voiceTranslateLive,
+            icon = Icons.Default.Translate,
+            title = stringRes(R.string.dictate__voice_translate_live_title),
+            enabledIf = { prefs.dictate.rewordingEnabled isEqualTo true },
         )
 
         // The spoken command word (#139): the live-prompt chip, reached by saying its name instead of

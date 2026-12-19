@@ -998,6 +998,12 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "dictate__rewording_enabled",
             default = true,
         )
+        // Personal fork: the voice-translate button translates live with OpenAI's gpt-realtime-translate
+        // instead of transcribing first and translating with the rewording model. Default off.
+        val voiceTranslateLive = boolean(
+            key = "dictate__voice_translate_live",
+            default = false,
+        )
         // The spoken command word (issue #139): a dictation opening with it runs as a live prompt
         // instead of being inserted. Blank (the default) switches the whole recognition off — there is
         // no word everyone says rarely enough to be a safe default, so the user picks their own.
