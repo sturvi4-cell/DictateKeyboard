@@ -109,6 +109,9 @@ class PromptsDatabaseHelper private constructor(
             db.execSQL("ALTER TABLE PROMPTS ADD COLUMN ICON TEXT")
             iconSeededPrompts(db)
         }
+        if (oldVersion < 9) {
+            addVoiceTranslatePrompt(db)
+        }
     }
 
     /**
@@ -135,6 +138,26 @@ class PromptsDatabaseHelper private constructor(
                 db.update("PROMPTS", cv, "PROMPT = ? AND ICON IS NULL", arrayOf(text))
             }
         }
+    }
+
+    /** Appends the voice-translate prompt to an existing database, unless one is already there. */
+    private fun addVoiceTranslatePrompt(db: SQLiteDatabase) {
+        val exists = db.rawQuery(
+            "SELECT 1 FROM PROMPTS WHERE ICON = ?", arrayOf(PromptIcon.VOICE_TRANSLATE),
+        ).use { it.moveToFirst() }
+        if (exists) return
+        val nextPos = db.rawQuery("SELECT COALESCE(MAX(POS), -1) + 1 FROM PROMPTS", null).use {
+            it.moveToFirst(); it.getInt(0)
+        }
+        val cv = ContentValues().apply {
+            put("POS", nextPos)
+            put("NAME", context.getString(R.string.dictate__example_prompt_voice_translate_name))
+            put("PROMPT", context.getString(R.string.dictate__example_prompt_voice_translate_prompt))
+            put("REQUIRES_SELECTION", 1)
+            put("AUTO_APPLY", 0)
+            put("ICON", PromptIcon.VOICE_TRANSLATE)
+        }
+        db.insert("PROMPTS", null, cv)
     }
 
     fun add(model: PromptModel): Int {
@@ -291,7 +314,7 @@ class PromptsDatabaseHelper private constructor(
         const val DATABASE_NAME = "prompts.db"
         // Bump this with EVERY new column, or onUpgrade never runs and the very next write dies with
         // "no such column" on an existing user's database (that is exactly what v5 shipped broken as).
-        const val DATABASE_VERSION = 8
+        const val DATABASE_VERSION = 9
 
         @Volatile
         private var instance: PromptsDatabaseHelper? = null
@@ -313,6 +336,7 @@ class PromptsDatabaseHelper private constructor(
             Seed(R.string.dictate__example_prompt_fix_grammar_name, R.string.dictate__example_prompt_fix_grammar_prompt, true, PromptIcon.SPELLCHECK),
             Seed(R.string.dictate__example_prompt_improve_name, R.string.dictate__example_prompt_improve_prompt, true, PromptIcon.IMPROVE),
             Seed(R.string.dictate__example_prompt_translate_name, R.string.dictate__example_prompt_translate_prompt, true, PromptIcon.TRANSLATE),
+            Seed(R.string.dictate__example_prompt_voice_translate_name, R.string.dictate__example_prompt_voice_translate_prompt, true, PromptIcon.VOICE_TRANSLATE),
         )
 
         // The original starter prompts this fork no longer ships. Removed from an existing database by

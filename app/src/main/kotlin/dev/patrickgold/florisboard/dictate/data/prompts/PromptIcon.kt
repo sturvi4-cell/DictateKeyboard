@@ -9,4 +9,7 @@ object PromptIcon {
     const val SPELLCHECK = "spellcheck"
     const val IMPROVE = "improve"
     const val TRANSLATE = "translate"
+
+    /** Not just a glyph: a prompt carrying it is a voice button that records and runs the prompt on the result. */
+    const val VOICE_TRANSLATE = "voice_translate"
 }

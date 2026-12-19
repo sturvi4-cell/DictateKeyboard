@@ -2876,4 +2876,6 @@
     <string name="translate__missing" comment="{language} is one or more language names">{language} is not downloaded</string>
     <string name="translate__failed">Translation failed</string>
     <string name="translate__unsupported">Translation is not available on this device</string>
+    <string name="dictate__example_prompt_voice_translate_name">Voice translate to English</string>
+    <string name="dictate__example_prompt_voice_translate_prompt" translatable="false">The text below was produced by speech recognition, so it may contain recognition errors: misheard or wrongly split words, homophones, missing or wrong punctuation and filler words. First work out what the speaker most likely meant, then translate that meaning into natural, fluent English. Do not translate obvious recognition mistakes literally and do not add anything that was not said. Return only the translation, without quotation marks or explanations.</string>
 </resources>

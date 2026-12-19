@@ -16,6 +16,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -150,7 +153,9 @@ fun DictatePromptRow(
             onClick = {
                 // While a recording/transcription is in flight, queue the prompt instead of applying it;
                 // otherwise apply it right away. Queuing is a silent state change, so give a haptic tick.
-                if (isCapturing) {
+                if (prompt.icon == PromptIcon.VOICE_TRANSLATE) {
+                    DictateController.startVoicePrompt(context, prompt)
+                } else if (isCapturing) {
                     inputFeedbackController.keyPress()
                     DictateController.togglePendingPrompt(prompt)
                 } else {
@@ -163,6 +168,7 @@ fun DictatePromptRow(
             highlighted = pending.any { it.id == prompt.id },
             // Personal fork: the row shows icons only, the name stays as the accessibility label.
             iconOnly = true,
+            badge = dictatePromptBadge(prompt),
         )
     }
 
@@ -236,6 +242,8 @@ internal fun DictatePromptChip(
     // Icon-only variant: drops the label and adds a little side padding so the pill stays a comfortable
     // tap target while taking less width — used for the live-prompt chip in the compact row.
     iconOnly: Boolean = false,
+    // Personal fork: a small second glyph in the icon's corner (the mic on the voice-translate chip).
+    badge: ImageVector? = null,
 ) {
     val prefs by FlorisPreferenceStore
     val accent by prefs.theme.accentColor.collectAsState() // follows the user's keyboard accent.
@@ -258,17 +266,27 @@ internal fun DictatePromptChip(
             .padding(tapPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SnyggIcon(
-            elementName = "${FlorisImeUi.SmartbarActionTile.elementName}-icon",
-            imageVector = icon,
-            // Icon-only chips hide the label, so the icon carries the accessibility name instead.
-            contentDescription = if (iconOnly) text else null,
-            // Slightly smaller than the theme default so the icon reads as a hint, not the focus. When
-            // there's no label, a little horizontal padding keeps the pill from collapsing to a tiny square.
-            modifier = Modifier
-                .then(if (iconOnly) Modifier.padding(horizontal = 7.dp) else Modifier)
-                .size(iconSize),
-        )
+        Box(modifier = Modifier.then(if (iconOnly) Modifier.padding(horizontal = 7.dp) else Modifier)) {
+            SnyggIcon(
+                elementName = "${FlorisImeUi.SmartbarActionTile.elementName}-icon",
+                imageVector = icon,
+                // Icon-only chips hide the label, so the icon carries the accessibility name instead.
+                contentDescription = if (iconOnly) text else null,
+                // Slightly smaller than the theme default so the icon reads as a hint, not the focus.
+                modifier = Modifier.size(iconSize),
+            )
+            if (badge != null) {
+                SnyggIcon(
+                    elementName = "${FlorisImeUi.SmartbarActionTile.elementName}-icon",
+                    imageVector = badge,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .offset(x = 5.dp, y = 4.dp)
+                        .size(iconSize * 0.6f),
+                )
+            }
+        }
         if (!iconOnly) {
             // Clear gap between the icon and the label.
             Spacer(modifier = Modifier.width(6.dp))
@@ -315,11 +333,16 @@ internal fun DictateLivePromptChip(
  *  - "requires selection" (rewrites the highlighted/whole text) → select-all glyph
  *  - free prompt (generates from the instruction) → sparkle glyph
  */
+/** Personal fork: the corner glyph of a prompt chip, if its kind has one. */
+internal fun dictatePromptBadge(prompt: PromptModel): ImageVector? =
+    if (prompt.icon == PromptIcon.VOICE_TRANSLATE) Icons.Default.Mic else null
+
 internal fun dictatePromptIcon(prompt: PromptModel): ImageVector {
     when (prompt.icon) {
         PromptIcon.SPELLCHECK -> return Icons.Default.Spellcheck
         PromptIcon.IMPROVE -> return Icons.Default.AutoFixHigh
         PromptIcon.TRANSLATE -> return Icons.Default.Translate
+        PromptIcon.VOICE_TRANSLATE -> return Icons.Default.Translate
     }
     return when {
         prompt.snippetBody() != null -> Icons.AutoMirrored.Filled.ShortText

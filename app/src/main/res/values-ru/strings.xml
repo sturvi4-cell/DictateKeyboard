@@ -2662,4 +2662,5 @@
     <string name="translate__missing">Не скачано: {language}</string>
     <string name="translate__failed">Не удалось перевести</string>
     <string name="translate__unsupported">Перевод недоступен на этом устройстве</string>
+    <string name="dictate__example_prompt_voice_translate_name">Голосовой перевод на английский</string>
 </resources>

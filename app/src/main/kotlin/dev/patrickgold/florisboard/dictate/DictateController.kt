@@ -5041,6 +5041,33 @@ object DictateController {
     }
 
     /**
+     * Personal fork: a voice button for [prompt] (the voice-translate prompt). Starts a recording with the
+     * prompt already queued, so the finished transcript goes through it and only its result lands in the
+     * field. Tapped while recording, it queues the prompt if it is not yet and stops.
+     */
+    fun startVoicePrompt(context: Context, prompt: PromptModel) {
+        when (_state.value) {
+            is UiState.Recording -> {
+                if (_pendingPrompts.value.none { it.id == prompt.id }) {
+                    _pendingPrompts.value = _pendingPrompts.value + prompt
+                }
+                stopAndTranscribe(context)
+            }
+            is UiState.Transcribing, is UiState.Rewording -> Unit
+            else -> {
+                if (discardingBar) return
+                outputTarget = OutputTarget.IME
+                startRecording(context)
+                // Only once a recording is actually under way: a start refused for a missing key would
+                // otherwise leave the prompt queued for whatever dictation comes next.
+                if (_state.value is UiState.Recording || startJob?.isCompleted == false) {
+                    _pendingPrompts.value = listOf(prompt)
+                }
+            }
+        }
+    }
+
+    /**
      * Starts (or stops) a *live prompt* recording: the spoken transcript is sent to the rewording
      * model as an instruction instead of being inserted verbatim. Toggles like the mic button.
      */
