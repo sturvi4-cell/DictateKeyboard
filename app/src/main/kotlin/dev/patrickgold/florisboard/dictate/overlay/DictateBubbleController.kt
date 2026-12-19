@@ -64,6 +64,7 @@ import dev.patrickgold.florisboard.dictate.recognition.RecognitionBridge
 import dev.patrickgold.florisboard.dictate.DictateFloatingButtonDesign
 import dev.patrickgold.florisboard.dictate.DictateFloatingButtonShowWhen
 import dev.patrickgold.florisboard.dictate.DictateFloatingButtonSize
+import dev.patrickgold.florisboard.dictate.data.prompts.PromptIcon
 import dev.patrickgold.florisboard.dictate.data.prompts.PromptModel
 import dev.patrickgold.florisboard.dictate.data.prompts.PromptsDatabaseHelper
 import dev.patrickgold.florisboard.dictate.data.prompts.snippetBody
@@ -1034,9 +1035,18 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
             list.addView(
                 menuItem(prompt.name.orEmpty(), promptIcon(prompt), bold = false) {
                     hidePromptMenu()
-                    DictateController.applyPrompt(
-                        context, prompt, target = DictateController.OutputTarget.OVERLAY,
-                    )
+                    if (prompt.icon == PromptIcon.VOICE_TRANSLATE) {
+                        // Personal fork: the voice-translate prompt records first, as it does on the keyboard.
+                        startingDictation {
+                            DictateController.startVoicePrompt(
+                                context, prompt, DictateController.OutputTarget.OVERLAY,
+                            )
+                        }
+                    } else {
+                        DictateController.applyPrompt(
+                            context, prompt, target = DictateController.OutputTarget.OVERLAY,
+                        )
+                    }
                 },
                 rowParams(),
             )

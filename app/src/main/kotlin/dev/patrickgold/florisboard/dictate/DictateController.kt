@@ -5086,7 +5086,7 @@ object DictateController {
      * prompt already queued, so the finished transcript goes through it and only its result lands in the
      * field. Tapped while recording, it queues the prompt if it is not yet and stops.
      */
-    fun startVoicePrompt(context: Context, prompt: PromptModel) {
+    fun startVoicePrompt(context: Context, prompt: PromptModel, target: OutputTarget = OutputTarget.IME) {
         when (_state.value) {
             is UiState.Recording -> {
                 if (_pendingPrompts.value.none { it.id == prompt.id }) {
@@ -5097,7 +5097,7 @@ object DictateController {
             is UiState.Transcribing, is UiState.Rewording -> Unit
             else -> {
                 if (discardingBar) return
-                outputTarget = OutputTarget.IME
+                outputTarget = target
                 startRecording(context)
                 // Only once a recording is actually under way: a start refused for a missing key would
                 // otherwise leave the prompt queued for whatever dictation comes next.
