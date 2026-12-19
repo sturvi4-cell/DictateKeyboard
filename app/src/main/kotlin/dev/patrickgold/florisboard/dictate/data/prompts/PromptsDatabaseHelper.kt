@@ -112,6 +112,9 @@ class PromptsDatabaseHelper private constructor(
         if (oldVersion < 9) {
             addVoiceTranslatePrompt(db)
         }
+        if (oldVersion < 10) {
+            updateVoiceTranslatePrompt(db)
+        }
     }
 
     /**
@@ -141,6 +144,17 @@ class PromptsDatabaseHelper private constructor(
     }
 
     /** Appends the voice-translate prompt to an existing database, unless one is already there. */
+    /** Personal fork: the first voice-translate text gets the newer one, unless the user has edited it. */
+    private fun updateVoiceTranslatePrompt(db: SQLiteDatabase) {
+        val cv = ContentValues().apply {
+            put("PROMPT", context.getString(R.string.dictate__example_prompt_voice_translate_prompt))
+        }
+        db.update(
+            "PROMPTS", cv, "ICON = ? AND PROMPT = ?",
+            arrayOf(PromptIcon.VOICE_TRANSLATE, context.getString(R.string.dictate__example_prompt_voice_translate_prompt_v1)),
+        )
+    }
+
     private fun addVoiceTranslatePrompt(db: SQLiteDatabase) {
         val exists = db.rawQuery(
             "SELECT 1 FROM PROMPTS WHERE ICON = ?", arrayOf(PromptIcon.VOICE_TRANSLATE),
@@ -314,7 +328,7 @@ class PromptsDatabaseHelper private constructor(
         const val DATABASE_NAME = "prompts.db"
         // Bump this with EVERY new column, or onUpgrade never runs and the very next write dies with
         // "no such column" on an existing user's database (that is exactly what v5 shipped broken as).
-        const val DATABASE_VERSION = 9
+        const val DATABASE_VERSION = 10
 
         @Volatile
         private var instance: PromptsDatabaseHelper? = null
