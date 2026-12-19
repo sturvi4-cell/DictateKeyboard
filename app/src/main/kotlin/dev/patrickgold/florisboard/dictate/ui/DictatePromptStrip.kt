@@ -157,6 +157,8 @@ fun DictatePromptRow(
             modifier = Modifier.padding(horizontal = 1.5.dp),
             tapPadding = rowChipPadding,
             highlighted = pending.any { it.id == prompt.id },
+            // Personal fork: the row shows icons only, the name stays as the accessibility label.
+            iconOnly = true,
         )
     }
 
