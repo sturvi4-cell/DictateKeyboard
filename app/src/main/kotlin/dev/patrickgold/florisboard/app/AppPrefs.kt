@@ -1000,6 +1000,12 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         )
         // Personal fork: the voice-translate button translates live with OpenAI's gpt-realtime-translate
         // instead of transcribing first and translating with the rewording model. Default off.
+        // Personal fork: the speaker's grammatical gender ("male", "female" or "" for not set). When set,
+        // rewording and the formatting pass put the speaker's first-person forms in that gender.
+        val speakerGender = string(
+            key = "dictate__speaker_gender",
+            default = "",
+        )
         val voiceTranslateLive = boolean(
             key = "dictate__voice_translate_live",
             default = false,

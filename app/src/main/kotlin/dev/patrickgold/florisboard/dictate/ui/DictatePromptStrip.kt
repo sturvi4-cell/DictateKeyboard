@@ -16,7 +16,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material.icons.filled.Female
+import androidx.compose.material.icons.filled.Male
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Wc
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -146,6 +149,33 @@ fun DictatePromptRow(
             highlighted = livePromptActive,
         )
     }
+    // Personal fork: the speaker's gender for rewording — tap cycles off → male → female.
+    val prefs by FlorisPreferenceStore
+    val gender by prefs.dictate.speakerGender.collectAsState()
+    val genderChip: @Composable () -> Unit = {
+        DictatePromptChip(
+            icon = when (gender) {
+                DictateController.GENDER_MALE -> Icons.Default.Male
+                DictateController.GENDER_FEMALE -> Icons.Default.Female
+                else -> Icons.Default.Wc
+            },
+            text = stringRes(
+                when (gender) {
+                    DictateController.GENDER_MALE -> R.string.dictate__speaker_gender_male
+                    DictateController.GENDER_FEMALE -> R.string.dictate__speaker_gender_female
+                    else -> R.string.dictate__speaker_gender_off
+                },
+            ),
+            onClick = {
+                inputFeedbackController.keyPress()
+                DictateController.cycleSpeakerGender()
+            },
+            modifier = Modifier.padding(horizontal = 1.5.dp),
+            tapPadding = rowChipPadding,
+            highlighted = gender.isNotEmpty(),
+            iconOnly = true,
+        )
+    }
     val promptChip: @Composable (PromptModel) -> Unit = { prompt ->
         DictatePromptChip(
             icon = dictatePromptIcon(prompt),
@@ -187,6 +217,7 @@ fun DictatePromptRow(
         ) {
             Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                 liveChip()
+                genderChip()
                 prompts.take(half).forEach { promptChip(it) }
             }
             Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
@@ -204,6 +235,7 @@ fun DictatePromptRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             liveChip()
+            genderChip()
             prompts.forEach { promptChip(it) }
         }
     }

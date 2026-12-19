@@ -5131,6 +5131,34 @@ object DictateController {
      * prompt already queued, so the finished transcript goes through it and only its result lands in the
      * field. Tapped while recording, it queues the prompt if it is not yet and stops.
      */
+    // Personal fork: the speaker's gender for rewording — off, male, female, cycled by the row's chip.
+    const val GENDER_MALE = "male"
+    const val GENDER_FEMALE = "female"
+
+    fun cycleSpeakerGender() {
+        val next = when (prefs.dictate.speakerGender.get()) {
+            "" -> GENDER_MALE
+            GENDER_MALE -> GENDER_FEMALE
+            else -> ""
+        }
+        scope.launch { prefs.dictate.speakerGender.set(next) }
+    }
+
+    /** The instruction that puts the speaker's own words in the chosen gender, or null when none is set. */
+    private fun genderInstruction(): String? = when (prefs.dictate.speakerGender.get()) {
+        GENDER_MALE -> "The speaker is male. Wherever the speaker refers to themselves (first person), use " +
+            "masculine grammatical forms (verbs, adjectives, participles, pronouns) and correct any feminine " +
+            "forms used for the speaker. Do not change anything else for this."
+        GENDER_FEMALE -> "The speaker is female. Wherever the speaker refers to themselves (first person), use " +
+            "feminine grammatical forms (verbs, adjectives, participles, pronouns) and correct any masculine " +
+            "forms used for the speaker. Do not change anything else for this."
+        else -> null
+    }
+
+    /** The user's own rewording instruction plus the gender one, for wherever the former goes. */
+    private fun withGender(instruction: String?): String? =
+        listOfNotNull(instruction?.takeIf { it.isNotBlank() }, genderInstruction()).joinToString("\n\n").ifBlank { null }
+
     // Personal fork: the OpenAI key the next recording's live translation runs on, set by [startVoicePrompt]
     // and taken by [openRealtimeSession]. Null = an ordinary recording.
     @Volatile private var liveTranslateKey: String? = null
@@ -5256,13 +5284,15 @@ object DictateController {
         var text = transcript
 
         // 1) Auto-formatting (spoken cues → Markdown). Low-level prompt, no be-precise suffix.
-        if (prefs.dictate.autoFormattingEnabled.get() && !canReword) noteSkippedRewording(context)
-        if (canReword && prefs.dictate.autoFormattingEnabled.get()) {
+        // Personal fork: a chosen speaker gender runs this pass too, so the gender is fixed on every dictation.
+        val formattingPass = prefs.dictate.autoFormattingEnabled.get() || genderInstruction() != null
+        if (formattingPass && !canReword) noteSkippedRewording(context)
+        if (canReword && formattingPass) {
             _state.value = UiState.Rewording(context.getString(R.string.dictate__status_formatting))
             // Hint the model with the readable language name ("German"), or "unknown" for auto-detect.
             val languageName = DictateLanguages.englishNameFor(prefs.dictate.activeInputLanguage.get())
             val formatPrompt = DictatePromptDefaults.buildAutoFormattingPrompt(
-                languageName, text, DictatePromptDefaults.userInstructionOf(systemPrompt()),
+                languageName, text, withGender(DictatePromptDefaults.userInstructionOf(systemPrompt())),
             )
             val formatted = rewordOrKeep(text) { requestRewordRaw(formatPrompt) }
             // Safety net (#124): on (near-)empty input the model sometimes echoes the formatting prompt
@@ -5427,7 +5457,8 @@ object DictateController {
      */
     private fun rewordingWillFollow(): Boolean =
         prefs.dictate.rewordingEnabled.get() &&
-            (prefs.dictate.autoFormattingEnabled.get() || _prompts.value.any { it.autoApply && it.snippetBody() == null })
+            (prefs.dictate.autoFormattingEnabled.get() || genderInstruction() != null ||
+                _prompts.value.any { it.autoApply && it.snippetBody() == null })
 
     /**
      * High-level rewording call: the user message is `instruction [+ system prompt] [+ input]`, in the
@@ -5440,7 +5471,7 @@ object DictateController {
         input: String?,
         reasoning: PromptReasoning = PromptReasoning.ACCOUNT,
     ): String {
-        val content = DictatePromptDefaults.buildRewordingRequest(instruction, systemPrompt(), input)
+        val content = DictatePromptDefaults.buildRewordingRequest(instruction, withGender(systemPrompt()), input)
         return DictatePromptDefaults.stripTextTags(requestRewordRaw(content, reasoning))
     }
 
@@ -5534,6 +5565,7 @@ object DictateController {
             if (prefs.dictate.autoFormattingEnabled.get() || autoApply.isNotEmpty()) {
                 DictatePromptDefaults.userInstructionOf(systemPrompt())?.let { parts.add(it) }
             }
+            genderInstruction()?.let { parts.add(it) }
         }
         // The same anchor the two-call path gets from REWORDING_BE_PRECISE (issue #268). The prompts
         // folded in above are seeded in the device's locale, so on a Ukrainian phone a "fix my grammar"
