@@ -519,7 +519,7 @@ class FlorisImeService : LifecycleInputMethodService() {
         editorInstance.handleFinishInputView()
         // Personal fork: a live prompt's answer belongs to the field it was asked in. Once the keyboard
         // leaves that field it is closed, so it can never be shown or inserted in another app.
-        dev.patrickgold.florisboard.dictate.DictateController.dismissLiveAnswer()
+        dev.patrickgold.florisboard.dictate.DictateController.dismissKeyboardLiveAnswer()
     }
 
     override fun onFinishInput() {

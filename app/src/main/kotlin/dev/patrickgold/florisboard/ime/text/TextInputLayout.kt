@@ -106,9 +106,10 @@ fun TextInputLayout(
         if (!fieldOpen && !state.isActionsOverflowVisible && emojiRowVisible()) {
             EmojiRow()
         }
-        if (liveAnswer != null && !fieldOpen) {
+        val keyboardAnswer = liveAnswer?.takeIf { it.target == DictateController.OutputTarget.IME }
+        if (keyboardAnswer != null && !fieldOpen) {
             // Personal fork: a live prompt's answer takes the keys' place until it is copied, inserted or closed.
-            LiveAnswerPanel(answer = liveAnswer!!)
+            LiveAnswerPanel(answer = keyboardAnswer.text)
         } else if (state.isActionsOverflowVisible) {
             QuickActionsOverflowPanel()
         } else {

@@ -311,27 +311,41 @@ object DictateController {
     /** When each sleeping self-hosted server was last poked awake (#189), by base URL; see [warmUp]. */
     private val lastWarmUpAtMs = mutableMapOf<String, Long>()
 
-    // Personal fork: a live prompt's answer, shown in a panel on the keyboard instead of being written into
-    // the field. Null = no answer open.
-    private val _liveAnswer = MutableStateFlow<String?>(null)
-    val liveAnswer: StateFlow<String?> = _liveAnswer.asStateFlow()
+    // Personal fork: a live prompt's answer, shown in a panel (on the keyboard, or as a card from the floating
+    // button) instead of being written into the field. Null = no answer open.
+    data class LiveAnswer(val text: String, val target: OutputTarget)
+
+    private val _liveAnswer = MutableStateFlow<LiveAnswer?>(null)
+    val liveAnswer: StateFlow<LiveAnswer?> = _liveAnswer.asStateFlow()
 
     /** Closes the live-answer panel. */
     fun dismissLiveAnswer() {
         _liveAnswer.value = null
     }
 
-    /** Copies the open live answer to the clipboard; the panel stays open. */
-    fun copyLiveAnswer(context: Context) {
-        val text = _liveAnswer.value ?: return
-        copyToSystemClipboard(context.applicationContext, text)
+    /** Closes the live answer if the keyboard opened it; the floating button's card is not the keyboard's. */
+    fun dismissKeyboardLiveAnswer() {
+        if (_liveAnswer.value?.target == OutputTarget.IME) _liveAnswer.value = null
     }
 
-    /** Writes the open live answer into the field at the cursor and closes the panel. */
+    /** Copies the open live answer to the clipboard; the panel stays open. */
+    fun copyLiveAnswer(context: Context) {
+        val answer = _liveAnswer.value ?: return
+        copyToSystemClipboard(context.applicationContext, answer.text)
+    }
+
+    /** Writes the open live answer into the field it was asked in and closes the panel. */
     fun insertLiveAnswer(context: Context) {
-        val text = _liveAnswer.value ?: return
+        val answer = _liveAnswer.value ?: return
         _liveAnswer.value = null
-        sink(context.applicationContext).commitText(text)
+        outputTarget = answer.target
+        val appContext = context.applicationContext
+        if (answer.target == OutputTarget.OVERLAY) {
+            // Off the main thread, like every other accessibility write.
+            scope.launch(Dispatchers.IO) { runCatching { sink(appContext).commitText(answer.text) } }
+        } else {
+            sink(appContext).commitText(answer.text)
+        }
     }
 
     private val _pendingPrompts = MutableStateFlow<List<PromptModel>>(emptyList())
@@ -2659,9 +2673,12 @@ object DictateController {
             }
             applyPendingPrompts(appContext, processed)
         }
-        // Personal fork: on the keyboard a live prompt's answer opens in a panel (copy / insert / close)
+        // Personal fork: a live prompt's answer opens in a panel (copy / insert / close), on the keyboard or
+        // as the floating button's card,
         // instead of being written into the field. Whatever preview the recording left there goes.
-        if (isLive && outputTarget == OutputTarget.IME && finalText.isNotBlank()) {
+        if (isLive && (outputTarget == OutputTarget.IME || outputTarget == OutputTarget.OVERLAY) &&
+            finalText.isNotBlank()
+        ) {
             if (finalizeViaComposing) {
                 runCatching { sink(appContext).clearDictationPreview(realtimeShown.toString()) }
                 realtimeShown.setLength(0)
@@ -2673,7 +2690,7 @@ object DictateController {
             }
             recordHistory(appContext, finalText, rawText, recordedSeconds, capture, reworded = true)
             discardRetainedAudio()
-            _liveAnswer.value = finalText
+            _liveAnswer.value = LiveAnswer(finalText, outputTarget)
             _state.value = UiState.Idle
             return
         }

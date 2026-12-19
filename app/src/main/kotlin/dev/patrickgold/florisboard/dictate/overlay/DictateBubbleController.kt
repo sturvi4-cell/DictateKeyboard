@@ -267,6 +267,12 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
     /** Starts observing the feature toggle + focus + design + dictation state to drive the bubble. */
     fun start() {
         scope.launch {
+            // Personal fork: a live prompt started from the floating button answers in a card of its own.
+            DictateController.liveAnswer.collect { answer ->
+                if (answer?.target == DictateController.OutputTarget.OVERLAY) showAnswerCard(answer.text) else hideAnswerCard()
+            }
+        }
+        scope.launch {
             // The live caption (#453) follows the stream's text and the dictation's state; whether the bubble
             // itself is up is asked inside, since a hidden bubble has nothing to caption.
             combine(DictateController.interimText, DictateController.state) { text, state -> text to state }
@@ -403,6 +409,7 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
         cancelDim()
         snapAnim?.cancel()
         hidePromptMenu()
+        hideAnswerCard()
         hide()
         skin?.destroy()
         service.stopMicForeground()
@@ -1116,6 +1123,103 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
             windowManager.addView(scrim, lp)
             menuAdded = true
         }
+    }
+
+    // --- Personal fork: live answer card ---------------------------------------------------------------
+
+    private var answerView: View? = null
+
+    /**
+     * A live prompt's answer from the floating button: a card in the middle of the screen with the text
+     * (scrolling, selectable) and Copy / Insert / Close. A tap outside closes it, as with the prompt menu.
+     */
+    private fun showAnswerCard(text: String) {
+        hideAnswerCard()
+        hidePromptMenu()
+        val fg = color(R.color.dictate_overlay_icon)
+        val maxWidth = (screenWidth() * 0.9f).toInt()
+        val maxTextHeight = (screenHeight() * 0.45f).toInt()
+        val column = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            val p = dp(16)
+            setPadding(p, p, p, p)
+        }
+        column.addView(TextView(context).apply {
+            setText(R.string.dictate__live_answer_title)
+            setTextColor(fg)
+            alpha = 0.7f
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            typeface = Typeface.DEFAULT_BOLD
+        })
+        val body = TextView(context).apply {
+            this.text = text
+            setTextColor(fg)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setTextIsSelectable(true)
+        }
+        val scroll = object : ScrollView(context) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(maxTextHeight, MeasureSpec.AT_MOST))
+            }
+        }.apply { addView(body) }
+        column.addView(scroll, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply { topMargin = dp(8) })
+        val buttons = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        fun button(labelRes: Int, onClick: (TextView) -> Unit) = TextView(context).apply {
+            setText(labelRes)
+            setTextColor(fg)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            gravity = Gravity.CENTER
+            background = roundedRect(Color.argb(0x33, 0x80, 0x80, 0x80), dpf(20f))
+            setPadding(dp(8), dp(10), dp(8), dp(10))
+            setOnClickListener { onClick(this) }
+        }
+        val buttonParams = { LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+            marginStart = dp(3); marginEnd = dp(3)
+        } }
+        buttons.addView(button(R.string.dictate__live_answer_copy) { b ->
+            DictateController.copyLiveAnswer(context)
+            b.setText(R.string.dictate__live_answer_copied)
+        }, buttonParams())
+        buttons.addView(button(R.string.dictate__live_answer_insert) {
+            DictateController.insertLiveAnswer(context)
+        }, buttonParams())
+        buttons.addView(button(R.string.dictate__live_answer_close) {
+            DictateController.dismissLiveAnswer()
+        }, buttonParams())
+        column.addView(buttons, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply { topMargin = dp(12) })
+        val card = FrameLayout(context).apply {
+            background = roundedRect(color(R.color.dictate_overlay_menu_surface), dpf(16f))
+            clipToOutline = true
+            isClickable = true // swallow taps so they don't dismiss via the scrim
+            elevation = dpf(8f)
+            addView(column)
+        }
+        val scrim = FrameLayout(context).apply {
+            setBackgroundColor(Color.TRANSPARENT)
+            setOnClickListener { DictateController.dismissLiveAnswer() }
+            addView(card, FrameLayout.LayoutParams(maxWidth, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        }
+        val lp = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+            PixelFormat.TRANSLUCENT,
+        )
+        runCatching {
+            windowManager.addView(scrim, lp)
+            answerView = scrim
+        }
+    }
+
+    private fun hideAnswerCard() {
+        val v = answerView ?: return
+        runCatching { windowManager.removeView(v) }
+        answerView = null
     }
 
     private fun hidePromptMenu() {
