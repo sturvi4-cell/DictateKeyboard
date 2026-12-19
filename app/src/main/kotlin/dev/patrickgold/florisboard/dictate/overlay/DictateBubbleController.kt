@@ -364,7 +364,13 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
                 // change, about focus, not about the screen. The app filter is the exception, and for the
                 // same reason it beats everything else: "nothing over this app" has to mean every window
                 // we own, and a menu left standing would be the one that stayed (#392).
-                if (!screenOn || !appAllowed) hidePromptMenu()
+                if (!screenOn || !appAllowed) {
+                    hidePromptMenu()
+                    // Personal fork: an answer never stays up over the lock screen or another app.
+                    if (DictateController.liveAnswer.value?.target == DictateController.OutputTarget.OVERLAY) {
+                        DictateController.dismissLiveAnswer()
+                    }
+                }
                 // A dictation that starts while the check or the error mark is still up takes over at once
                 // (#502). The flash only says how the last one ended, and someone who taps again is already
                 // past it. Left standing, it swallowed this Recording: the pill opened only when the flash
@@ -438,6 +444,9 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
     }
 
     private fun hide() {
+        if (DictateController.liveAnswer.value?.target == DictateController.OutputTarget.OVERLAY) {
+            DictateController.dismissLiveAnswer()
+        }
         val view = rootView
         if (added && view != null) runCatching { windowManager.removeView(view) }
         added = false
