@@ -311,6 +311,29 @@ object DictateController {
     /** When each sleeping self-hosted server was last poked awake (#189), by base URL; see [warmUp]. */
     private val lastWarmUpAtMs = mutableMapOf<String, Long>()
 
+    // Personal fork: a live prompt's answer, shown in a panel on the keyboard instead of being written into
+    // the field. Null = no answer open.
+    private val _liveAnswer = MutableStateFlow<String?>(null)
+    val liveAnswer: StateFlow<String?> = _liveAnswer.asStateFlow()
+
+    /** Closes the live-answer panel. */
+    fun dismissLiveAnswer() {
+        _liveAnswer.value = null
+    }
+
+    /** Copies the open live answer to the clipboard; the panel stays open. */
+    fun copyLiveAnswer(context: Context) {
+        val text = _liveAnswer.value ?: return
+        copyToSystemClipboard(context.applicationContext, text)
+    }
+
+    /** Writes the open live answer into the field at the cursor and closes the panel. */
+    fun insertLiveAnswer(context: Context) {
+        val text = _liveAnswer.value ?: return
+        _liveAnswer.value = null
+        sink(context.applicationContext).commitText(text)
+    }
+
     private val _pendingPrompts = MutableStateFlow<List<PromptModel>>(emptyList())
     /**
      * Prompts queued by tapping the always-on prompt row while recording (ROW layout). They are applied
@@ -2635,6 +2658,24 @@ object DictateController {
                 postProcessTranscript(appContext, text)
             }
             applyPendingPrompts(appContext, processed)
+        }
+        // Personal fork: on the keyboard a live prompt's answer opens in a panel (copy / insert / close)
+        // instead of being written into the field. Whatever preview the recording left there goes.
+        if (isLive && outputTarget == OutputTarget.IME && finalText.isNotBlank()) {
+            if (finalizeViaComposing) {
+                runCatching { sink(appContext).clearDictationPreview(realtimeShown.toString()) }
+                realtimeShown.setLength(0)
+                realtimeTranscript.setLength(0)
+            }
+            if (capture?.isReplay != true) {
+                DictateStats.recordDictation(prefs, finalText, recordedSeconds)
+                if (recordedSeconds > 0L) creditAudioSeconds(recordedSeconds)
+            }
+            recordHistory(appContext, finalText, rawText, recordedSeconds, capture, reworded = true)
+            discardRetainedAudio()
+            _liveAnswer.value = finalText
+            _state.value = UiState.Idle
+            return
         }
         // Paragraph splitting (issue #225): break a long *pure* transcript into paragraphs at sentence
         // boundaries. Only when nothing reworded/auto-formatted the text (a live prompt, single-call

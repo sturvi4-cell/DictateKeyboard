@@ -30,7 +30,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
+import dev.patrickgold.florisboard.dictate.DictateController
 import dev.patrickgold.florisboard.dictate.translate.TranslateBar
+import dev.patrickgold.florisboard.dictate.ui.LiveAnswerPanel
 import dev.patrickgold.florisboard.ime.keyboard.FlorisImeSizing
 import dev.patrickgold.florisboard.dictate.gif.GifSearchPanel
 import dev.patrickgold.florisboard.dictate.sticker.StickerSearchPanel
@@ -69,6 +71,7 @@ fun TextInputLayout(
     val stickerSearchActive by keyboardManager.stickerSearchQuery.collectAsState()
     val clipboardSearchActive by keyboardManager.clipboardSearchQuery.collectAsState()
     val translateActive by keyboardManager.translateQuery.collectAsState()
+    val liveAnswer by DictateController.liveAnswer.collectAsState()
 
     InlineSuggestionsStyleCache()
 
@@ -103,7 +106,10 @@ fun TextInputLayout(
         if (!fieldOpen && !state.isActionsOverflowVisible && emojiRowVisible()) {
             EmojiRow()
         }
-        if (state.isActionsOverflowVisible) {
+        if (liveAnswer != null && !fieldOpen) {
+            // Personal fork: a live prompt's answer takes the keys' place until it is copied, inserted or closed.
+            LiveAnswerPanel(answer = liveAnswer!!)
+        } else if (state.isActionsOverflowVisible) {
             QuickActionsOverflowPanel()
         } else {
             Box(modifier = keyboardModifier) {

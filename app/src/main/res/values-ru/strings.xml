@@ -2663,4 +2663,9 @@
     <string name="translate__failed">Не удалось перевести</string>
     <string name="translate__unsupported">Перевод недоступен на этом устройстве</string>
     <string name="dictate__example_prompt_voice_translate_name">Голосовой перевод на английский</string>
+    <string name="dictate__live_answer_title">Ответ ИИ</string>
+    <string name="dictate__live_answer_copy">Копировать</string>
+    <string name="dictate__live_answer_insert">Вставить</string>
+    <string name="dictate__live_answer_close">Закрыть</string>
+    <string name="dictate__live_answer_copied">Скопировано</string>
 </resources>
