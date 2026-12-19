@@ -1133,6 +1133,11 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
      * changes, both places change together.
      */
     private fun promptIcon(prompt: PromptModel): Int = when {
+        // Personal fork: the prompt's own icon, as on the keyboard's row.
+        prompt.icon == PromptIcon.SPELLCHECK -> R.drawable.ic_dictate_prompt_spellcheck
+        prompt.icon == PromptIcon.IMPROVE -> R.drawable.ic_dictate_prompt_improve
+        prompt.icon == PromptIcon.TRANSLATE || prompt.icon == PromptIcon.VOICE_TRANSLATE ->
+            R.drawable.ic_dictate_prompt_translate
         prompt.snippetBody() != null -> R.drawable.ic_dictate_prompt_snippet
         prompt.requiresSelection -> R.drawable.ic_dictate_prompt_selection
         else -> R.drawable.ic_dictate_prompt_auto
