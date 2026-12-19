@@ -12,6 +12,7 @@ package dev.patrickgold.florisboard.dictate.data.prompts
 
 import android.content.ContentValues
 import android.content.Context
+import android.content.res.Configuration
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import dev.patrickgold.florisboard.R
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import java.util.Locale
 
 /**
  * Storage for user-defined rewording prompts.
@@ -99,6 +101,22 @@ class PromptsDatabaseHelper private constructor(
             // replaces had no remove(), which left library entries marked "Added" forever.
             db.execSQL("ALTER TABLE PROMPTS ADD COLUMN LIBRARY_ID TEXT")
         }
+        if (oldVersion < 7) {
+            removeUnusedSeeds(db)
+        }
+    }
+
+    /**
+     * Deletes the starter prompts this fork no longer ships ([removedSeedPromptRes]). They were seeded
+     * in the device locale, so both that locale's text and the English one are matched.
+     */
+    private fun removeUnusedSeeds(db: SQLiteDatabase) {
+        val englishConfig = Configuration(context.resources.configuration).apply { setLocale(Locale.ENGLISH) }
+        val english = context.createConfigurationContext(englishConfig)
+        val texts = removedSeedPromptRes()
+            .flatMap { listOf(context.getString(it), english.getString(it)) }
+            .distinct()
+        texts.forEach { db.delete("PROMPTS", "PROMPT = ?", arrayOf(it)) }
     }
 
     fun add(model: PromptModel): Int {
@@ -251,7 +269,7 @@ class PromptsDatabaseHelper private constructor(
         const val DATABASE_NAME = "prompts.db"
         // Bump this with EVERY new column, or onUpgrade never runs and the very next write dies with
         // "no such column" on an existing user's database (that is exactly what v5 shipped broken as).
-        const val DATABASE_VERSION = 6
+        const val DATABASE_VERSION = 7
 
         @Volatile
         private var instance: PromptsDatabaseHelper? = null
@@ -267,21 +285,25 @@ class PromptsDatabaseHelper private constructor(
                 instance ?: PromptsDatabaseHelper(context.applicationContext).also { instance = it }
             }
 
-        // A useful starter set covering all three prompt types: six rewrite-the-selection editors
-        // (requiresSelection = true), two free generators and two literal `[snippet]` prompts (both
-        // requiresSelection = false). Resolved lazily so the strings pick up the device locale at seed
-        // time.
+        // Personal fork: only the three rewrite-the-selection editors that are actually used. The rest of
+        // the original starter set is listed in [removedSeeds] so an existing database drops them once.
         private fun defaultSeeds() = listOf(
             Seed(R.string.dictate__example_prompt_fix_grammar_name, R.string.dictate__example_prompt_fix_grammar_prompt, true),
             Seed(R.string.dictate__example_prompt_improve_name, R.string.dictate__example_prompt_improve_prompt, true),
-            Seed(R.string.dictate__example_prompt_formal_name, R.string.dictate__example_prompt_formal_prompt, true),
-            Seed(R.string.dictate__example_prompt_friendly_name, R.string.dictate__example_prompt_friendly_prompt, true),
-            Seed(R.string.dictate__example_prompt_shorter_name, R.string.dictate__example_prompt_shorter_prompt, true),
             Seed(R.string.dictate__example_prompt_translate_name, R.string.dictate__example_prompt_translate_prompt, true),
-            Seed(R.string.dictate__example_prompt_quote_name, R.string.dictate__example_prompt_quote_prompt, false),
-            Seed(R.string.dictate__example_prompt_funfact_name, R.string.dictate__example_prompt_funfact_prompt, false),
-            Seed(R.string.dictate__example_prompt_shrug_name, R.string.dictate__example_prompt_shrug_prompt, false),
-            Seed(R.string.dictate__example_prompt_signoff_name, R.string.dictate__example_prompt_signoff_prompt, false),
+        )
+
+        // The original starter prompts this fork no longer ships. Removed from an existing database by
+        // the v7 upgrade, but only while their text is still the seeded one: an edited prompt is the
+        // user's own and stays.
+        private fun removedSeedPromptRes() = listOf(
+            R.string.dictate__example_prompt_formal_prompt,
+            R.string.dictate__example_prompt_friendly_prompt,
+            R.string.dictate__example_prompt_shorter_prompt,
+            R.string.dictate__example_prompt_quote_prompt,
+            R.string.dictate__example_prompt_funfact_prompt,
+            R.string.dictate__example_prompt_shrug_prompt,
+            R.string.dictate__example_prompt_signoff_prompt,
         )
     }
 }
