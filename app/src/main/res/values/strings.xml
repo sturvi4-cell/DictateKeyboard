@@ -2883,4 +2883,5 @@
     <string name="dictate__live_answer_insert">Insert</string>
     <string name="dictate__live_answer_close">Close</string>
     <string name="dictate__live_answer_copied">Copied</string>
+    <string name="pref__keyboard__height_percent__label">Keyboard height</string>
 </resources>

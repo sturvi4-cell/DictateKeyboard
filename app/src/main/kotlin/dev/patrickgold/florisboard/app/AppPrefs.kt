@@ -1576,6 +1576,12 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "keyboard__capitalization_behavior",
             default = CapitalizationBehavior.CAPSLOCK_BY_DOUBLE_TAP,
         )
+        // Personal fork: the normal keyboard's default height, in percent of the stock default. Moving it
+        // drops heights saved by dragging, so the slider is what the keyboard shows next.
+        val heightPercent = int(
+            key = "keyboard__height_percent",
+            default = 100,
+        )
         val fontSizeMultiplierPortrait = int(
             key = "keyboard__font_size_multiplier_portrait",
             default = 100,

@@ -27,6 +27,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
@@ -104,6 +105,20 @@ class ImeWindowController(
     private val updateConfigMutex = Mutex()
 
     init {
+        // Personal fork: a new height from the settings slider replaces any normal-mode height saved by
+        // dragging (per language included), or the slider would seem to do nothing.
+        prefs.keyboard.heightPercent.asFlow().drop(1).collectIn(scope) {
+            val byType = prefs.keyboard.windowConfig.get()
+            prefs.keyboard.windowConfig.set(
+                byType.mapValues { (_, config) ->
+                    config.copy(
+                        subtypeProps = emptyMap(),
+                        fixedProps = config.fixedProps - ImeWindowMode.Fixed.NORMAL,
+                    )
+                },
+            )
+        }
+
         combine(
             activeRootInsets,
             prefs.keyboard.windowConfig.asFlow(),
@@ -135,13 +150,13 @@ class ImeWindowController(
         }
 
         combine(
-            activeRootInsets,
+            activeRootInsets.combine(prefs.keyboard.heightPercent.asFlow()) { insets, pct -> insets to pct },
             activeWindowConfig,
             prefs.localization.activeSubtypeId.asFlow(),
             userPreferredOptions,
             editor.version,
-        ) { rootInsets, windowConfig, subtypeId, userConfig, _ ->
-            doComputeWindowSpec(rootInsets, windowConfig, subtypeId, userConfig)
+        ) { (rootInsets, heightPercent), windowConfig, subtypeId, userConfig, _ ->
+            doComputeWindowSpec(rootInsets, windowConfig, subtypeId, userConfig, heightPercent)
         }.collectIn(scope) { windowSpec ->
             activeWindowSpec.value = windowSpec
         }
@@ -271,11 +286,19 @@ class ImeWindowController(
         windowConfig: ImeWindowConfig,
         subtypeId: Long,
         userPreferredOptions: ImeWindowSpec.UserPreferredOptions,
+        heightPercent: Int = 100,
     ): ImeWindowSpec {
         return when (windowConfig.mode) {
             ImeWindowMode.FIXED -> {
                 val constraints = ImeWindowConstraints.of(rootInsets, windowConfig.fixedMode)
-                val props = (windowConfig.fixedPropsFor(windowConfig.fixedMode, subtypeId) ?: constraints.defaultProps)
+                val defaults = constraints.defaultProps.let {
+                    if (windowConfig.fixedMode == ImeWindowMode.Fixed.NORMAL) {
+                        it.copy(keyboardHeight = it.keyboardHeight * (heightPercent / 100f))
+                    } else {
+                        it
+                    }
+                }
+                val props = (windowConfig.fixedPropsFor(windowConfig.fixedMode, subtypeId) ?: defaults)
                     .constrained(constraints)
                 ImeWindowSpec.Fixed(
                     fixedMode = windowConfig.fixedMode,

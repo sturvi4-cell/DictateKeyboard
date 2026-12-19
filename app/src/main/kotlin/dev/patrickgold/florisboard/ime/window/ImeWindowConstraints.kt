@@ -120,7 +120,8 @@ sealed class ImeWindowConstraints(rootInsets: ImeInsets.Root) {
                 ImeFormFactor.Type.TABLET_LANDSCAPE -> 0.27f
                 ImeFormFactor.Type.TABLET_PORTRAIT -> 0.17f
                 ImeFormFactor.Type.PHONE_LANDSCAPE -> 0.35f
-                ImeFormFactor.Type.PHONE_PORTRAIT -> 0.16f
+                // Personal fork: 0.13 instead of 0.16, so the height slider reaches half the default.
+                ImeFormFactor.Type.PHONE_PORTRAIT -> 0.13f
             }
             (baselineScreen.height * factor).coerceAtMost(rootBounds.height)
         }

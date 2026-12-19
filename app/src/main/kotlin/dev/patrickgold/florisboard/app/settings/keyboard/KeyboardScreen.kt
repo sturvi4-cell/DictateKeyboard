@@ -156,6 +156,16 @@ fun KeyboardScreen() = FlorisScreen {
                     }
                 },
             )
+            // Personal fork: the height as a slider, next to the drag-to-resize row above.
+            DialogSliderPreference(
+                prefs.keyboard.heightPercent,
+                modifier = Modifier.settingsSearchAnchor("pref__keyboard__height_percent__label"),
+                title = stringRes(R.string.pref__keyboard__height_percent__label),
+                valueLabel = { stringRes(R.string.unit__percent__symbol, "v" to it) },
+                min = 50,
+                max = 130,
+                stepIncrement = 5,
+            )
             // The factor scales a 2dp horizontal / 5dp vertical base, so the old 50-150 % moved the gap
             // by a single dp and read as doing nothing at all (issue #365). 0-300 % spans no gap to a
             // clearly wide one; the margin is capped against the key cell in ImeWindowSpec.
