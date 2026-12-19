@@ -2398,11 +2398,9 @@ object DictateController {
                         ).transcribe(
                             request,
                             onRetry = { attempt -> setTranscribing(attempt, via = via) },
-                        ).let { res ->
-                            if (voiceTranslateAccount == null) return@let res
+                        ).also {
                             // Already the translation: the queued prompt has nothing left to do.
-                            dropVoiceTranslatePrompt()
-                            res.copy(text = unwrapJsonText(res.text))
+                            if (voiceTranslateAccount != null) dropVoiceTranslatePrompt()
                         }
                     } catch (e: DictateApiException) {
                         // A provider that will not take the m4a gets the WAV instead (#281). Three of the
@@ -5134,17 +5132,6 @@ object DictateController {
     /** The OpenAI account, if it has a key: voice translate sends the recording straight to its audio model. */
     private fun voiceTranslateAccountOrNull(): ProviderAccount? =
         prefs.dictate.providerAccounts.get()[ProviderRegistry.OPENAI.id]?.takeIf { it.apiKey.isNotBlank() }
-
-    /**
-     * The audio model sometimes answers like the transcription API, as `{"text": "…"}`; only the text
-     * belongs in the field.
-     */
-    private fun unwrapJsonText(text: String): String {
-        val trimmed = text.trim()
-        if (!trimmed.startsWith("{") || !trimmed.endsWith("}")) return text
-        return runCatching { org.json.JSONObject(trimmed).optString("text").takeIf { it.isNotBlank() } }
-            .getOrNull()?.trim() ?: text
-    }
 
     private fun dropVoiceTranslatePrompt() {
         _pendingPrompts.value = _pendingPrompts.value.filterNot { it.icon == PromptIcon.VOICE_TRANSLATE }
