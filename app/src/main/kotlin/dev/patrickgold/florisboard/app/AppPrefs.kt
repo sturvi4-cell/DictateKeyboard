@@ -29,6 +29,7 @@ import dev.patrickgold.florisboard.dictate.DictateFloatingButtonShowWhen
 import dev.patrickgold.florisboard.dictate.DictateLongformMode
 import dev.patrickgold.florisboard.dictate.audio.AudioSpeedUp
 import dev.patrickgold.florisboard.dictate.audio.DictateAudioSource
+import dev.patrickgold.florisboard.dictate.audio.DictateMicInput
 import dev.patrickgold.florisboard.dictate.provider.ProviderRegistry
 import dev.patrickgold.florisboard.dictate.DictateFloatingButtonSize
 import dev.patrickgold.florisboard.dictate.DictateLegacyLayout
@@ -426,10 +427,12 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "dictate__audio_focus",
             default = true,
         )
-        // Route recording through a connected Bluetooth (SCO) microphone when available.
-        val useBluetoothMic = boolean(
-            key = "dictate__use_bluetooth_mic",
-            default = false,
+        // Personal fork: which microphone a recording listens to — Android's own choice, the phone, or a
+        // headset (DictateMicInput). Replaces the boolean `dictate__use_bluetooth_mic`, which migrate()
+        // carries over: on was "headset".
+        val micInput = enum(
+            key = "dictate__mic_input",
+            default = DictateMicInput.AUTO,
         )
         // Which audio source the recorder captures from (issue #62). Default keeps the device MIC
         // (current behavior); VOICE_RECOGNITION/UNPROCESSED skip phone audio processing that can hurt
@@ -2148,6 +2151,15 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
                     type = PreferenceType.string(),
                     key = "dictate__floating_button_show_when",
                     rawValue = DictateFloatingButtonShowWhen.fromShowWithDictateKeyboard(entry.rawValue).name,
+                )
+            }
+
+            // Personal fork: the "Bluetooth microphone" switch became the headset entry of micInput.
+            "dictate__use_bluetooth_mic" -> {
+                entry.transform(
+                    type = PreferenceType.string(),
+                    key = "dictate__mic_input",
+                    rawValue = DictateMicInput.fromUseBluetoothMic(entry.rawValue).name,
                 )
             }
 

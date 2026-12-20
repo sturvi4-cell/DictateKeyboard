@@ -2882,6 +2882,14 @@
     <string name="dictate__speaker_gender_off">Speaker gender: not set</string>
     <string name="dictate__speaker_gender_male">Speaker gender: male</string>
     <string name="dictate__speaker_gender_female">Speaker gender: female</string>
+    <string name="dictate__mic_input_title" comment="Setting title: which microphone a recording uses; opens a list of three choices">Microphone</string>
+    <string name="dictate__mic_input_auto" comment="Microphone choice: let Android pick">Automatic</string>
+    <string name="dictate__mic_input_phone" comment="Microphone choice: always the phone's built-in microphone">Phone</string>
+    <string name="dictate__mic_input_headset" comment="Microphone choice: a connected Bluetooth or wired headset">Headset</string>
+    <string name="dictate__mic_input_chip_auto" comment="Keyboard chip label: microphone chosen automatically">Microphone: automatic</string>
+    <string name="dictate__mic_input_chip_phone" comment="Keyboard chip label: recording uses the phone's microphone">Microphone: phone</string>
+    <string name="dictate__mic_input_chip_headset" comment="Keyboard chip label: recording uses the headset's microphone">Microphone: headset</string>
+    <string name="dictate__mic_input_no_headset" comment="Short toast: headset microphone was chosen but no headset is connected, so the phone's microphone is used">No headset connected, using the phone\'s microphone</string>
     <string name="dictate__formatting_mode_full" comment="Keyboard chip label: the formatting pass after a recording fixes and formats the text as usual">Formatting: full</string>
     <string name="dictate__formatting_mode_gender_only" comment="Keyboard chip label: the formatting pass after a recording only changes the speaker's grammatical gender and nothing else">Formatting: gender only</string>
     <string name="dictate__voice_only_title" comment="Toggle in the floating button settings: do not show the keyboard at all, only the floating dictation button">Voice only</string>

@@ -43,6 +43,7 @@ import dev.patrickgold.florisboard.dictate.audio.AudioLevelSmoother
 import dev.patrickgold.florisboard.dictate.audio.AudioEncode
 import dev.patrickgold.florisboard.dictate.audio.AudioSpeedUp
 import dev.patrickgold.florisboard.dictate.audio.BluetoothMicRouter
+import dev.patrickgold.florisboard.dictate.audio.DictateMicInput
 import dev.patrickgold.florisboard.dictate.audio.LiveSpeechSplitter
 import dev.patrickgold.florisboard.dictate.audio.SmartTurnModel
 import dev.patrickgold.florisboard.dictate.audio.Pcm16Resampler
@@ -1764,7 +1765,7 @@ object DictateController {
                 // disabled) before the realtime session / request reads it.
                 reconcileActiveLanguage()
                 requestAudioFocusIfEnabled(appContext)
-                val audioSource = setupBluetoothIfEnabled(appContext)
+                val route = resolveCaptureRoute(appContext)
                 // Long-form segmented dictation (#170): transcribe cut segments in the background while
                 // recording continues. Off for realtime / live-prompt / system voice input / multimodal (see the gate).
                 val segmented = isSegmentedMode(appContext)
@@ -1797,9 +1798,9 @@ object DictateController {
                     stale.cancel()
                 }
                 recorder = RecordingController(appContext).also {
-                    it.start(audioSource, pcmSink, onCaptureLost = { reason ->
+                    it.start(route.source, pcmSink, onCaptureLost = { reason ->
                         onCaptureRouteLost(appContext, reason)
-                    }, startRequestedAt = startRequestedAt)
+                    }, startRequestedAt = startRequestedAt, preferredDevice = route.device)
                 }
                 Log.i(
                     LATENCY_LOG_TAG,
@@ -5721,19 +5722,62 @@ object DictateController {
         am.requestAudioFocus(request)
     }
 
-    private suspend fun setupBluetoothIfEnabled(context: Context): Int {
-        // Non-Bluetooth path uses the user's chosen audio source (issue #62); Bluetooth SCO always needs
-        // VOICE_COMMUNICATION. If BT is requested but can't be activated, fall back to the chosen source.
+    /** Where a recording listens: the audio source, and the input device it is pinned to, if any. */
+    private data class CaptureRoute(val source: Int, val device: AudioDeviceInfo?)
+
+    /** Whether the "no headset" notice was already shown for the current [DictateMicInput.HEADSET] choice. */
+    private var headsetMissingNoted = false
+
+    /**
+     * Decides which microphone a recording listens to. **The one place that does**: every recording —
+     * keyboard or floating button, batch or real-time, and a handover after a lost device (#411) — gets
+     * its route here, from the user's [DictateMicInput].
+     *
+     * A Bluetooth headset is reached by opening a communication link ([BluetoothMicRouter]), which needs
+     * VOICE_COMMUNICATION; it is released in [cleanupAudioRouting]. Everything else keeps the user's
+     * chosen audio source (issue #62) and, where the choice names a device, pins the recorder to it.
+     */
+    private suspend fun resolveCaptureRoute(context: Context): CaptureRoute {
+        val choice = prefs.dictate.micInput.get()
         val localSource = prefs.dictate.audioInputSource.get().resolve(context)
-        if (!prefs.dictate.useBluetoothMic.get()) {
-            logAudioRoute("off", localSource)
-            return localSource
+        if (choice.wantsBluetooth) {
+            val router = BluetoothMicRouter(context).also { btRouter = it }
+            if (router.activate()) {
+                headsetMissingNoted = false
+                logAudioRoute("active", MediaRecorder.AudioSource.VOICE_COMMUNICATION)
+                return CaptureRoute(MediaRecorder.AudioSource.VOICE_COMMUNICATION, null)
+            }
         }
-        val router = BluetoothMicRouter(context).also { btRouter = it }
-        val activated = router.activate()
-        val source = if (activated) MediaRecorder.AudioSource.VOICE_COMMUNICATION else localSource
-        logAudioRoute(if (activated) "active" else "unavailable", source)
-        return source
+        val inputs = runCatching {
+            (context.getSystemService(Context.AUDIO_SERVICE) as AudioManager)
+                .getDevices(AudioManager.GET_DEVICES_INPUTS).toList()
+        }.getOrDefault(emptyList())
+        val type = choice.preferredDeviceType(inputs.map { it.type })
+        val device = inputs.firstOrNull { it.type == type }
+        if (choice == DictateMicInput.HEADSET) {
+            if (device != null) {
+                headsetMissingNoted = false
+            } else if (!headsetMissingNoted) {
+                // Said once, not on every recording: the choice stays, and the headset may simply be off.
+                headsetMissingNoted = true
+                Toast.makeText(context, R.string.dictate__mic_input_no_headset, Toast.LENGTH_SHORT).show()
+            }
+        }
+        logAudioRoute(
+            when {
+                !choice.wantsBluetooth -> "off"
+                else -> "unavailable"
+            } + " mic=$choice pinned=${device?.type}",
+            localSource,
+        )
+        return CaptureRoute(localSource, device)
+    }
+
+    /** Personal fork: moves the microphone choice one step on (the prompt row's chip). */
+    fun cycleMicInput() {
+        val next = prefs.dictate.micInput.get().next()
+        headsetMissingNoted = false
+        scope.launch { prefs.dictate.micInput.set(next) }
     }
 
     /**
@@ -5855,8 +5899,9 @@ object DictateController {
             // route the dictation should continue on.
             btRouter?.deactivate()
             btRouter = null
-            val source = runCatching { setupBluetoothIfEnabled(appContext) }.getOrNull()
-            val continued = source != null && activeRecorder.swapSource(source)
+            val route = runCatching { resolveCaptureRoute(appContext) }.getOrNull()
+            val source = route?.source
+            val continued = route != null && activeRecorder.swapSource(route.source, route.device)
             if (continued) routeSwaps++
             // A handover is invisible by design — a short gap and the dictation goes on — which also makes
             // it impossible to tell from "nothing happened" when testing it. The audio source is a

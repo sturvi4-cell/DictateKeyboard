@@ -18,7 +18,9 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.filled.Female
 import androidx.compose.material.icons.filled.FormatClear
+import androidx.compose.material.icons.filled.HeadsetMic
 import androidx.compose.material.icons.filled.KeyboardHide
+import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.TextFormat
 import androidx.compose.material.icons.filled.Male
 import androidx.compose.material.icons.filled.Mic
@@ -62,6 +64,7 @@ import dev.patrickgold.jetpref.datastore.model.collectAsState
 import dev.patrickgold.florisboard.dictate.DictateController
 import dev.patrickgold.florisboard.editorInstance
 import dev.patrickgold.florisboard.dictate.VoiceOnlyMode
+import dev.patrickgold.florisboard.dictate.audio.DictateMicInput
 import dev.patrickgold.florisboard.dictate.overlay.DictateAccessibilityService
 import dev.patrickgold.florisboard.dictate.data.prompts.PromptIcon
 import dev.patrickgold.florisboard.dictate.data.prompts.PromptModel
@@ -238,6 +241,34 @@ fun DictatePromptRow(
             iconOnly = true,
         )
     }
+    // Personal fork: which microphone the next recording listens to — tap cycles auto → phone → headset.
+    val micInput by prefs.dictate.micInput.collectAsState()
+    val micInputChip: @Composable () -> Unit = {
+        DictatePromptChip(
+            icon = when (micInput) {
+                DictateMicInput.AUTO -> Icons.Default.Mic
+                DictateMicInput.PHONE -> Icons.Default.PhoneAndroid
+                DictateMicInput.HEADSET -> Icons.Default.HeadsetMic
+            },
+            text = stringRes(
+                when (micInput) {
+                    DictateMicInput.AUTO -> R.string.dictate__mic_input_chip_auto
+                    DictateMicInput.PHONE -> R.string.dictate__mic_input_chip_phone
+                    DictateMicInput.HEADSET -> R.string.dictate__mic_input_chip_headset
+                },
+            ),
+            onClick = {
+                inputFeedbackController.keyPress()
+                DictateController.cycleMicInput()
+            },
+            modifier = PromptRowChip.modifier,
+            tapPadding = PromptRowChip.tapPadding,
+            iconSize = PromptRowChip.iconSize,
+            iconOnlySidePadding = PromptRowChip.iconSidePadding,
+            highlighted = micInput != DictateMicInput.AUTO,
+            iconOnly = true,
+        )
+    }
     // Personal fork: voice-only mode — hides the keyboard and leaves the floating button. Offered only
     // while there is a button to hand over to; the way back is the button's hold menu.
     val floatingButtonEnabled by prefs.dictate.floatingButtonEnabled.collectAsState()
@@ -307,6 +338,7 @@ fun DictatePromptRow(
                 liveChip()
                 genderChip()
                 formattingChip()
+                micInputChip()
                 voiceOnlyChip()
                 prompts.take(half).forEach { promptChip(it) }
             }
@@ -327,6 +359,7 @@ fun DictatePromptRow(
             liveChip()
             genderChip()
             formattingChip()
+            micInputChip()
             voiceOnlyChip()
             prompts.forEach { promptChip(it) }
         }

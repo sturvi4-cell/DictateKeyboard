@@ -13,6 +13,7 @@ package dev.patrickgold.florisboard.dictate.audio
 import android.annotation.SuppressLint
 import android.content.Context
 import android.media.AudioFormat
+import android.media.AudioDeviceInfo
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.SystemClock
@@ -99,12 +100,13 @@ class RecordingController(private val context: Context) {
         pcmSink: ((pcm16: ByteArray, len: Int) -> Unit)? = null,
         onCaptureLost: ((reason: String) -> Unit)? = null,
         startRequestedAt: Long = SystemClock.elapsedRealtime(),
+        preferredDevice: AudioDeviceInfo? = null,
     ) {
         if (recording) return
         val minBuf = AudioRecord.getMinBufferSize(SAMPLE_RATE, CHANNEL, ENCODING)
         require(minBuf > 0) { "AudioRecord unavailable on this device" }
         val bufferSize = minBuf * 2
-        val rec = acquire(audioSource, bufferSize) ?: error("AudioRecord failed to initialize")
+        val rec = acquire(audioSource, bufferSize, preferredDevice) ?: error("AudioRecord failed to initialize")
         val file = File(context.cacheDir, AUDIO_FILE_NAME)
         val out = try {
             RandomAccessFile(file, "rw").apply {
@@ -235,12 +237,17 @@ class RecordingController(private val context: Context) {
      * leaving it to the garbage collector is what makes the *next* attempt fail too.
      */
     @SuppressLint("MissingPermission") // caller holds RECORD_AUDIO; a null return is handled by the caller.
-    private suspend fun acquire(audioSource: Int, bufferSize: Int): AudioRecord? {
+    private suspend fun acquire(audioSource: Int, bufferSize: Int, preferredDevice: AudioDeviceInfo?): AudioRecord? {
         repeat(ACQUIRE_ATTEMPTS) { attempt ->
             val rec = runCatching {
                 AudioRecord(audioSource, SAMPLE_RATE, CHANNEL, ENCODING, bufferSize)
             }.getOrNull()
-            if (rec != null && rec.state == AudioRecord.STATE_INITIALIZED) return rec
+            if (rec != null && rec.state == AudioRecord.STATE_INITIALIZED) {
+                // Personal fork: the microphone the user pinned (DictateMicInput). A device that cannot be
+                // pinned is not a reason to fail: the recording then runs on Android's own route.
+                if (preferredDevice != null) runCatching { rec.setPreferredDevice(preferredDevice) }
+                return rec
+            }
             runCatching { rec?.release() }
             if (attempt < ACQUIRE_ATTEMPTS - 1) delay(ACQUIRE_RETRY_MS)
         }
@@ -261,7 +268,7 @@ class RecordingController(private val context: Context) {
      * acquired at all; everything captured so far is intact in the WAV, and the caller is expected to end
      * the dictation rather than let it run on silence.
      */
-    suspend fun swapSource(newSource: Int): Boolean {
+    suspend fun swapSource(newSource: Int, preferredDevice: AudioDeviceInfo? = null): Boolean {
         if (!recording) return false
         val size = bufferSize
         val previous = activeSource
@@ -271,10 +278,10 @@ class RecordingController(private val context: Context) {
         runCatching { old?.stop() }
         runCatching { old?.release() }
         var source = newSource
-        var rec = acquire(newSource, size)
+        var rec = acquire(newSource, size, preferredDevice)
         if (rec == null && newSource != previous) {
             source = previous
-            rec = acquire(previous, size)
+            rec = acquire(previous, size, preferredDevice)
         }
         val installed = rec ?: return false
         // Cheap pre-check before the microphone is actually opened: a stop that landed while we were

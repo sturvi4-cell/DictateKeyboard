@@ -147,7 +147,10 @@ object DictateLegacyMigrator {
             // --- Recording capture toggles (roadmap 11.7). These were read from the legacy snapshot
             // but previously never written, so an upgrading user silently lost them. ---
             prefs.dictate.audioFocus.set(s.audioFocus)
-            prefs.dictate.useBluetoothMic.set(s.useBluetoothMic)
+            prefs.dictate.micInput.set(
+                dev.patrickgold.florisboard.dictate.audio.DictateMicInput
+                    .fromUseBluetoothMic(s.useBluetoothMic.toString()),
+            )
             prefs.dictate.instantRecording.set(s.instantRecording)
 
             // --- Dictation languages (roadmap 11.7). The legacy value is an *unordered* StringSet, so
