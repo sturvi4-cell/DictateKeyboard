@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.BlurOn
 import androidx.compose.material.icons.filled.ColorLens
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.KeyboardHide
 import androidx.compose.material.icons.filled.PinDrop
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PhotoSizeSelectSmall
@@ -281,6 +282,16 @@ fun DictateFloatingButtonScreen() = FlorisScreen {
                         stringRes(R.string.dictate__floating_button_size_large),
                     )
                 },
+            )
+
+            // Personal fork: voice-only mode. The same switch as the keyboard's chip and the hold menu's row.
+            SwitchPreference(
+                prefs.dictate.voiceOnlyMode,
+                icon = Icons.Default.KeyboardHide,
+                modifier = Modifier.settingsSearchAnchor("dictate__voice_only_title"),
+                title = stringRes(R.string.dictate__voice_only_title),
+                summaryOn = stringRes(R.string.dictate__voice_only_summary_on),
+                summaryOff = stringRes(R.string.dictate__voice_only_summary_off),
             )
 
             SwitchPreference(

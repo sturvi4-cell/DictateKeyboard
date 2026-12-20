@@ -2882,6 +2882,11 @@
     <string name="dictate__speaker_gender_off">Speaker gender: not set</string>
     <string name="dictate__speaker_gender_male">Speaker gender: male</string>
     <string name="dictate__speaker_gender_female">Speaker gender: female</string>
+    <string name="dictate__voice_only_title" comment="Toggle in the floating button settings: do not show the keyboard at all, only the floating dictation button">Voice only</string>
+    <string name="dictate__voice_only_summary_on" comment="Summary when voice-only mode is on">The keyboard stays hidden and only the floating button appears. Hold the button to bring the keyboard back. Password fields still get the keyboard.</string>
+    <string name="dictate__voice_only_summary_off" comment="Summary when voice-only mode is off">The keyboard opens as usual.</string>
+    <string name="dictate__voice_only_hide_keyboard" comment="Keyboard chip and floating button menu entry: turn voice-only mode on, hiding the keyboard">Hide keyboard</string>
+    <string name="dictate__voice_only_show_keyboard" comment="Floating button menu entry: turn voice-only mode off, so the keyboard opens again">Show keyboard</string>
     <string name="dictate__voice_translate_live_title">Live voice translation</string>
     <string name="dictate__live_answer_title">AI answer</string>
     <string name="dictate__live_answer_copy">Copy</string>

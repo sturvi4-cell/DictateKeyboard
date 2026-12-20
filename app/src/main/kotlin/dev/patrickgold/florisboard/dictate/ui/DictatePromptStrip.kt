@@ -17,6 +17,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.filled.Female
+import androidx.compose.material.icons.filled.KeyboardHide
 import androidx.compose.material.icons.filled.Male
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Wc
@@ -56,6 +57,8 @@ import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.jetpref.datastore.model.collectAsState
 import dev.patrickgold.florisboard.dictate.DictateController
+import dev.patrickgold.florisboard.dictate.VoiceOnlyMode
+import dev.patrickgold.florisboard.dictate.overlay.DictateAccessibilityService
 import dev.patrickgold.florisboard.dictate.data.prompts.PromptIcon
 import dev.patrickgold.florisboard.dictate.data.prompts.PromptModel
 import dev.patrickgold.florisboard.dictate.data.prompts.snippetBody
@@ -176,6 +179,25 @@ fun DictatePromptRow(
             iconOnly = true,
         )
     }
+    // Personal fork: voice-only mode — hides the keyboard and leaves the floating button. Offered only
+    // while there is a button to hand over to; the way back is the button's hold menu.
+    val floatingButtonEnabled by prefs.dictate.floatingButtonEnabled.collectAsState()
+    val floatingButtonRunning by DictateAccessibilityService.running.collectAsState()
+    val voiceOnlyChip: @Composable () -> Unit = {
+        if (VoiceOnlyMode.canTakeOver(floatingButtonEnabled, floatingButtonRunning)) {
+            DictatePromptChip(
+                icon = Icons.Default.KeyboardHide,
+                text = stringRes(R.string.dictate__voice_only_hide_keyboard),
+                onClick = {
+                    inputFeedbackController.keyPress()
+                    DictateController.setVoiceOnlyMode(true)
+                },
+                modifier = Modifier.padding(horizontal = 1.5.dp),
+                tapPadding = rowChipPadding,
+                iconOnly = true,
+            )
+        }
+    }
     val promptChip: @Composable (PromptModel) -> Unit = { prompt ->
         DictatePromptChip(
             icon = dictatePromptIcon(prompt),
@@ -218,6 +240,7 @@ fun DictatePromptRow(
             Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                 liveChip()
                 genderChip()
+                voiceOnlyChip()
                 prompts.take(half).forEach { promptChip(it) }
             }
             Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
@@ -236,6 +259,7 @@ fun DictatePromptRow(
         ) {
             liveChip()
             genderChip()
+            voiceOnlyChip()
             prompts.forEach { promptChip(it) }
         }
     }

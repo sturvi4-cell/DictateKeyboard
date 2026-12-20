@@ -40,6 +40,7 @@ import dev.patrickgold.florisboard.BuildConfig
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.dictate.DictateController
+import dev.patrickgold.florisboard.dictate.VoiceOnlyMode
 import dev.patrickgold.florisboard.lib.devtools.flogDebug
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -368,7 +369,13 @@ class DictateAccessibilityService : AccessibilityService() {
         // app's tree is not fetched to find one — the bubble controller applies the same rule over its flows,
         // which is what reacts to the setting itself; this one only spares the node fetch.
         val imeShown = isImeWindowShown()
-        val keyboardRequired = prefs.dictate.floatingButtonShowWhen.get().keyboardRequired
+        // Personal fork: in voice-only mode no keyboard is coming, so a field counts without one.
+        val keyboardRequired = VoiceOnlyMode.fieldWaitsForKeyboard(
+            showWhen = prefs.dictate.floatingButtonShowWhen.get(),
+            context = this,
+            prefs = prefs,
+            appPackage = _foregroundPackage.value,
+        )
         val focused = !blocked && (imeShown || (!keyboardRequired && focusedEditableNode() != null))
         if (_editableFocused.value != focused) {
             _editableFocused.value = focused

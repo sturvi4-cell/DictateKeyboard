@@ -2666,6 +2666,11 @@
     <string name="dictate__speaker_gender_off">Род говорящего: не задан</string>
     <string name="dictate__speaker_gender_male">Род говорящего: мужской</string>
     <string name="dictate__speaker_gender_female">Род говорящего: женский</string>
+    <string name="dictate__voice_only_title">Только голос</string>
+    <string name="dictate__voice_only_summary_on">Клавиатура скрыта, появляется только плавающая кнопка. Чтобы вернуть клавиатуру, удерживайте кнопку. В полях пароля клавиатура открывается как обычно.</string>
+    <string name="dictate__voice_only_summary_off">Клавиатура открывается как обычно.</string>
+    <string name="dictate__voice_only_hide_keyboard">Скрыть клавиатуру</string>
+    <string name="dictate__voice_only_show_keyboard">Показать клавиатуру</string>
     <string name="dictate__voice_translate_live_title">Живой голосовой перевод</string>
     <string name="dictate__live_answer_title">Ответ ИИ</string>
     <string name="dictate__live_answer_copy">Копировать</string>

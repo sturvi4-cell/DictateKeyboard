@@ -45,6 +45,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import android.view.WindowManager
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import dev.patrickgold.florisboard.dictate.DictateController
 import dev.patrickgold.florisboard.dictate.DictateScreenAwake
@@ -99,6 +101,9 @@ class FlorisImeService : LifecycleInputMethodService() {
     companion object {
         private val InlineSuggestionUiSmallestSize = Size(0, 0)
         private val InlineSuggestionUiBiggestSize = Size(Int.MAX_VALUE, Int.MAX_VALUE)
+
+        /** How long the floating button gets to appear before voice-only mode gives the keyboard back. */
+        private const val VOICE_ONLY_WATCHDOG_MS = 1500L
 
         fun currentInputConnection(): InputConnection? {
             return FlorisImeServiceReference.get()?.currentInputConnection
@@ -305,6 +310,12 @@ class FlorisImeService : LifecycleInputMethodService() {
             updateInputViewShown()
         }
 
+        // Personal fork, voice-only mode: the answer can change under a field that is already open (the
+        // switch itself, the floating button going away), so the keyboard asks again and follows it.
+        dev.patrickgold.florisboard.dictate.VoiceOnlyMode.changes(prefs).collectIn(lifecycleScope) {
+            applyVoiceOnlyMode()
+        }
+
         // Keep the screen on for the whole dictation (issue #231), applied to the IME window itself.
         // This used to live in the Smartbar's recording UI, but that composable is not composed while a
         // panel (prompts / history / GIF) is open — so the flag silently dropped mid-dictation, and with
@@ -375,6 +386,8 @@ class FlorisImeService : LifecycleInputMethodService() {
 
     override fun onStartInput(info: EditorInfo?, restarting: Boolean) {
         flogInfo { "restarting=$restarting info=${info?.debugSummarize()}" }
+        // A new field starts with a clean slate; a restart of the same one keeps what was decided for it.
+        if (!restarting) resetVoiceOnlySession()
         super.onStartInput(info, restarting)
         if (info == null) return
         val editorInfo = FlorisEditorInfo.wrap(info)
@@ -472,9 +485,100 @@ class FlorisImeService : LifecycleInputMethodService() {
 
     override fun onEvaluateInputViewShown(): Boolean {
         val config = resources.configuration
-        return super.onEvaluateInputViewShown()
+        val wanted = super.onEvaluateInputViewShown()
             || config.keyboard == Configuration.KEYBOARD_NOKEYS
             || prefs.physicalKeyboard.showOnScreenKeyboard.get()
+        if (!wanted) return false
+        // Personal fork, voice-only mode: the platform asks this before it opens the keyboard's window at
+        // all, so answering no leaves the app's screen whole and the input connection bound — which is
+        // what the floating button writes through.
+        if (voiceOnlyHidesKeyboard()) {
+            // Only a field asking for the keyboard counts as one that was denied it. [applyVoiceOnlyMode]
+            // asks too, to follow a setting, and that says nothing about what the field wants.
+            if (!voiceOnlyFollowingChange) {
+                voiceOnlyHeldBack = true
+                armVoiceOnlyWatchdog()
+            }
+            return false
+        }
+        return true
+    }
+
+    /** True while [applyVoiceOnlyMode] re-asks [onEvaluateInputViewShown] on its own account. */
+    private var voiceOnlyFollowingChange = false
+
+    /** Whether voice-only mode has held the keyboard back for the field that is open now. */
+    private var voiceOnlyHeldBack = false
+
+    /** Set by [armVoiceOnlyWatchdog]: the mode is ignored for the rest of this field. */
+    private var voiceOnlyBypassed = false
+    private var voiceOnlyWatchdog: Job? = null
+
+    /**
+     * The one place the keyboard asks whether voice-only mode holds it back. The rule itself is
+     * [dev.patrickgold.florisboard.dictate.VoiceOnlyMode], shared with the floating button.
+     */
+    private fun voiceOnlyHidesKeyboard(): Boolean {
+        if (voiceOnlyBypassed) return false
+        val info = currentInputEditorInfo
+        return dev.patrickgold.florisboard.dictate.VoiceOnlyMode.hidesKeyboardNow(
+            context = this,
+            prefs = prefs,
+            appPackage = info?.packageName,
+            inputType = info?.inputType ?: android.text.InputType.TYPE_NULL,
+        )
+    }
+
+    /**
+     * Follows a change of the answer under a field that is already open: hides a keyboard that is up, or
+     * brings back one that was held back. A field that never asked for the keyboard does not get one.
+     */
+    private fun applyVoiceOnlyMode() {
+        if (voiceOnlyHidesKeyboard()) {
+            if (isShowInputRequested) {
+                voiceOnlyHeldBack = true
+                armVoiceOnlyWatchdog()
+                requestHideSelf(0)
+            }
+        } else if (voiceOnlyHeldBack && currentInputStarted) {
+            voiceOnlyHeldBack = false
+            voiceOnlyWatchdog?.cancel()
+            showUi()
+        }
+        voiceOnlyFollowingChange = true
+        try {
+            updateInputViewShown()
+        } finally {
+            voiceOnlyFollowingChange = false
+        }
+    }
+
+    /**
+     * The last line of defence against a field with nothing to type into it with. The rule can only
+     * check that the floating button *should* be able to take over. Whether it really came up is known a
+     * moment later: an app can hide its fields from the accessibility service, and the button then never
+     * learns that one is focused. If it is still not on screen after [VOICE_ONLY_WATCHDOG_MS], the
+     * keyboard comes up after all and stays for this field.
+     */
+    private fun armVoiceOnlyWatchdog() {
+        if (voiceOnlyWatchdog?.isActive == true || !currentInputStarted) return
+        voiceOnlyWatchdog = lifecycleScope.launch {
+            delay(VOICE_ONLY_WATCHDOG_MS)
+            val buttonShown = dev.patrickgold.florisboard.dictate.overlay.DictateBubbleController.shown.value
+            if (!buttonShown && currentInputStarted && voiceOnlyHidesKeyboard()) {
+                flogInfo { "voice-only: the floating button did not come up, showing the keyboard" }
+                voiceOnlyBypassed = true
+                voiceOnlyHeldBack = false
+                showUi()
+            }
+        }
+    }
+
+    private fun resetVoiceOnlySession() {
+        voiceOnlyWatchdog?.cancel()
+        voiceOnlyWatchdog = null
+        voiceOnlyHeldBack = false
+        voiceOnlyBypassed = false
     }
 
     /**
@@ -527,6 +631,7 @@ class FlorisImeService : LifecycleInputMethodService() {
     override fun onFinishInput() {
         flogInfo { "(no args)" }
         super.onFinishInput()
+        resetVoiceOnlySession()
         editorInstance.handleFinishInput()
         NlpInlineAutofill.clearInlineSuggestions()
     }

@@ -1077,6 +1077,14 @@ object DictateController {
         scope.launch { prefs.dictate.activeInputLanguage.set(next.code) }
     }
 
+    /**
+     * Personal fork: switches voice-only mode, from the keyboard's chip and from the floating button's
+     * menu. Only the stored switch; whether it applies right now is [VoiceOnlyMode]'s answer.
+     */
+    fun setVoiceOnlyMode(on: Boolean) {
+        scope.launch { prefs.dictate.voiceOnlyMode.set(on) }
+    }
+
     /** Sets the active dictation language explicitly (from the recording bar's language picker). */
     fun setLanguage(code: String) {
         scope.launch { prefs.dictate.activeInputLanguage.set(code) }

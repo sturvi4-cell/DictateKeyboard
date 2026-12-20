@@ -694,6 +694,13 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "dictate__floating_button_menu_settings",
             default = false,
         )
+        // Personal fork: "voice only". The keyboard stays the selected input method but is not drawn, so a
+        // text field brings up the floating button alone. Whether it applies at a given moment is decided
+        // by VoiceOnlyMode, which lets the keyboard through whenever the button cannot take over.
+        val voiceOnlyMode = boolean(
+            key = "dictate__voice_only_mode",
+            default = false,
+        )
         // --- Output behavior (roadmap section 10) ------------------------------------------------
         // Press Enter / trigger the editor action automatically after committing a transcription.
         val autoEnter = boolean(
