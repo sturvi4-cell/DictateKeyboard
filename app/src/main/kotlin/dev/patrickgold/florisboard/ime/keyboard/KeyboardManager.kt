@@ -721,6 +721,17 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
     private var lastTypedWord: String? = null
 
     /**
+     * The word a swipe or a tap on the strip last wrote as a whole, until the next word ends.
+     *
+     * Such a word is composed like a typed one, and when the field reports its cursor a second time the
+     * strip is filled for it as if it had been typed — with a correction marked, if the corrector would
+     * rather have another word there. The next space then wrote that correction over a word nobody
+     * typed: over the swiped word, and over a word just picked off the strip where a space already
+     * follows it. See [mayAutoCorrectAtWordEnd].
+     */
+    private var wholeWordCommit: String? = null
+
+    /**
      * Everything that has to happen when a word ends: apply the correction the strip had marked, or —
      * when there is none — offer the word to the vocabulary, and drop the tap evidence either way.
      *
@@ -736,7 +747,10 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
      * question.
      */
     private fun endOfWord(): SuggestionCandidate? {
-        val candidate = nlpManager.getAutoCommitCandidate(editorInstance.activeContent.composingText)
+        val composing = editorInstance.activeContent.composingText
+        val candidate = nlpManager.getAutoCommitCandidate(composing)
+            ?.takeIf { mayAutoCorrectAtWordEnd(composing, wholeWordCommit) }
+        wholeWordCommit = null
         if (candidate != null) {
             commitAutoCorrection(candidate)
             lastTypedWord = null
@@ -796,6 +810,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         scope.launch {
             candidate.sourceProvider?.notifySuggestionAccepted(subtypeManager.activeSubtype, candidate)
         }
+        wholeWordCommit = candidate.text.toString().takeIf { byUser && candidate is WordSuggestionCandidate }
         // Tapping one of your own words counts as using it (issue #375). Restricted to words the
         // keyboard already holds — [SuggestionCandidate.isLearned] is set by the provider that found
         // them — because a tap on an ordinary dictionary word says nothing about personal vocabulary,
@@ -857,6 +872,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         // sees it — swiping a word while searching used to drop it into the app's text field instead of
         // the search box. Route it to the query the same way a typed character goes.
         if (appendToActiveSearch(text)) return
+        wholeWordCommit = text
         editorInstance.commitGesture(text)
     }
 
@@ -2552,3 +2568,13 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         }
     }
 }
+
+/**
+ * Whether the word ending now may be swapped for the correction the strip has marked.
+ *
+ * Not when it is, letter for letter, the word a swipe or a tap on the strip wrote ([wholeWordCommit]):
+ * a correction answers the question "which word were these keys meant for", and no keys were pressed
+ * for that one. A letter typed onto it, or taken off it, makes it a typed word again.
+ */
+internal fun mayAutoCorrectAtWordEnd(composing: CharSequence, wholeWordCommit: String?): Boolean =
+    wholeWordCommit == null || composing.isEmpty() || composing.toString() != wholeWordCommit
