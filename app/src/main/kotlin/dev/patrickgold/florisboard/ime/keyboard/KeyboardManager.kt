@@ -37,6 +37,7 @@ import dev.patrickgold.florisboard.dictate.snippet.SnippetTriggers
 import dev.patrickgold.florisboard.dictate.symbols.CustomSymbolsStore
 import dev.patrickgold.florisboard.dictate.translate.TranslateBarController
 import dev.patrickgold.florisboard.editorInstance
+import dev.patrickgold.florisboard.glideTypingManager
 import dev.patrickgold.florisboard.extensionManager
 import dev.patrickgold.florisboard.ime.ImeUiMode
 import dev.patrickgold.florisboard.ime.clipboard.provider.ItemType
@@ -135,6 +136,9 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
     private val editorInstance by context.editorInstance()
     private val extensionManager by context.extensionManager()
     private val nlpManager by context.nlpManager()
+    // The Lazy, not its value: the glide manager is built on first use and reaches back for this object.
+    private val glideTypingManager = context.glideTypingManager()
+    private val glideLearning get() = glideTypingManager.value.learning
     private val subtypeManager by context.subtypeManager()
 
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
@@ -778,6 +782,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         }
         val wasTyped = TouchTrace.wasFullyTyped(word)
         val textBefore = content.textBeforeSelection.removeSuffix(word)
+        glideLearning.onTypedWord(word, textBefore)
         nlpManager.learnFinishedWord(
             word = word,
             origin = if (wasTyped) WordOrigin.TYPED else WordOrigin.OTHER,
@@ -838,6 +843,13 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             if (previous.isNotEmpty()) {
                 nlpManager.learnWordPair(previous, picked)
             }
+            // A tap on another word right after a swipe says the swipe was wrong, and which word it
+            // should have been.
+            glideLearning.onPick(
+                picked = picked,
+                replaced = if (content.composing.isValid) content.composingText else content.currentWordText,
+                textBefore = before,
+            )
             // A picked word is a finished word, so the *next* one pairs with it. Without this the chain
             // broke at every tap: `lastTypedWord` still held the word before the pick, the anchor guard
             // in [offerFinishedWordForLearning] then failed against text that no longer ends in it, and
@@ -873,6 +885,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         // the search box. Route it to the query the same way a typed character goes.
         if (appendToActiveSearch(text)) return
         wholeWordCommit = text
+        glideLearning.onGlideCommit(text, editorInstance.activeContent.textBeforeSelection)
         editorInstance.commitGesture(text)
     }
 
@@ -1120,6 +1133,12 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         pendingAutoCorrection = null
         lastWordCorrection = null
         val boundary = boundaryAfter(correction) ?: return false
+        glideLearning.onAutoCorrectionReverted(
+            corrected = correction.inserted,
+            typed = correction.replaced,
+            textBefore = editorInstance.activeContent.textBeforeSelection
+                .dropLast(correction.inserted.length + boundary.length),
+        )
         editorInstance.replaceTextBeforeCursor(
             correction.inserted.length + boundary.length,
             correction.replaced + boundary,
@@ -1172,6 +1191,26 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
     }
 
     /**
+     * Tells the swipe learning what the backspace about to be applied takes away: a whole word — which
+     * is how a swiped word that came out wrong is usually taken back, see
+     * [EditorInstance.deleteBackwards] — or a single character.
+     */
+    private fun noteDeleteForGlideLearning(unit: OperationUnit) {
+        val content = editorInstance.activeContent
+        val wholeWord = !content.selection.isSelectionMode && (
+            unit == OperationUnit.WORDS || (
+                editorInstance.phantomSpace.isActive && content.currentWord.isValid &&
+                    prefs.glide.immediateBackspaceDeletesWord.get()
+                )
+            )
+        if (wholeWord) {
+            glideLearning.onWordDeleted(content.textBeforeSelection.trimEnd().takeLastWhile(DictFold::isWordChar))
+        } else {
+            glideLearning.onCharDeleted()
+        }
+    }
+
+    /**
      * Handles a [KeyCode.DELETE] event.
      */
     private fun handleBackwardDelete(unit: OperationUnit) {
@@ -1195,6 +1234,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         if (undoAutoCorrection()) return
         // Keep the tap evidence aligned with the word: a single-character backspace drops the last tap,
         // anything coarser (a whole word) invalidates the trace entirely (issue #242).
+        noteDeleteForGlideLearning(unit)
         if (unit == OperationUnit.CHARACTERS) {
             TouchTrace.pop()
         } else {
@@ -2043,6 +2083,8 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             pendingExpansion = null
             pendingAutoCorrection = null
         }
+        // A key that writes settles the swipe before it: the user has gone on.
+        if (data.code > 0) glideLearning.onInput()
         val windowController = FlorisImeService.windowControllerOrNull() ?: return@batchEdit
         // The keyboard's own fields (issue #424) — only one is ever open, and it takes the key first.
         if (handleFieldKey(data)) {

@@ -51,6 +51,9 @@ class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
     private var glideTypingClassifier = StatisticalGlideTypingClassifier(context)
     private var lastTime = System.currentTimeMillis()
 
+    /** What the user does with the words swiped here, and what is learned from it. */
+    val learning = GlideLearning(context)
+
     init {
         // Switching either personal dictionary off or on changes the vocabulary just as much as editing a
         // word in it does (issue #263). The first emission arrives before anything is built, where

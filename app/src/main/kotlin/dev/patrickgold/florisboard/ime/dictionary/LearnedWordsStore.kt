@@ -82,6 +82,9 @@ object LearnedWordsStore {
             instance ?: LearnedWordsDatabase.new(context.applicationContext).also { instance = it }
         }
 
+    /** The database, for [GlideLearningStore], whose tables live in it. */
+    internal fun database(context: Context): LearnedWordsDatabase = db(context)
+
     private fun nowSeconds(): Long = System.currentTimeMillis() / 1000L
 
     private const val META_PREFS = "dictate_learned_words_meta"
@@ -230,6 +233,8 @@ object LearnedWordsStore {
     suspend fun forgetAll(context: Context) {
         db(context).dao().deleteUnpromotedWords()
         db(context).dao().deleteAllBigrams()
+        // What the swipes taught is an observation like the rest, and goes with it.
+        GlideLearningStore.forgetAll(context)
         invalidate()
     }
 
@@ -252,6 +257,7 @@ object LearnedWordsStore {
     suspend fun wipeAll(context: Context) {
         db(context).dao().deleteAllWords()
         db(context).dao().deleteAllBigrams()
+        GlideLearningStore.forgetAll(context)
         invalidate()
     }
 
@@ -300,6 +306,7 @@ object LearnedWordsStore {
             }
         }
         if (removed > 0) invalidate(lang)
+        GlideLearningStore.prune(context, lang)
     }
 
     // ── Backup ───────────────────────────────────────────────────────────────────────────────────

@@ -517,6 +517,8 @@ class FlorisImeService : LifecycleInputMethodService() {
         flogInfo { "finishing=$finishingInput" }
         super.onFinishInputView(finishingInput)
         editorInstance.handleFinishInputView()
+        // Only if the glide manager exists already: a keyboard that was never swiped on has nothing open.
+        glideTypingManager().takeIf { it.isInitialized() }?.value?.learning?.onFieldClosed()
         // Personal fork: a live prompt's answer belongs to the field it was asked in. Once the keyboard
         // leaves that field it is closed, so it can never be shown or inserted in another app.
         dev.patrickgold.florisboard.dictate.DictateController.dismissKeyboardLiveAnswer()

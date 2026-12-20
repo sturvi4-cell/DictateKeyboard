@@ -319,12 +319,14 @@ internal object LearnedRefold {
 }
 
 @Database(
-    entities = [LearnedWordEntry::class, LearnedBigramEntry::class],
-    version = 2,
+    entities = [LearnedWordEntry::class, LearnedBigramEntry::class, GlideConfusionEntry::class],
+    version = 3,
     exportSchema = true,
 )
 abstract class LearnedWordsDatabase : RoomDatabase() {
     abstract fun dao(): LearnedWordsDao
+
+    abstract fun glideDao(): GlideLearningDao
 
     companion object {
         const val DB_FILE_NAME = "dictate_learned_words"
@@ -378,9 +380,25 @@ abstract class LearnedWordsDatabase : RoomDatabase() {
             }
         }
 
+        /** v2 → v3: the swipes that wrote the wrong word ([GlideConfusionEntry]). Nothing existing is touched. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `$GLIDE_CONFUSIONS_TABLE` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `lang` TEXT NOT NULL, " +
+                        "`wrong` TEXT NOT NULL, `intended` TEXT NOT NULL, `prev` TEXT NOT NULL, " +
+                        "`count` INTEGER NOT NULL, `lastUsed` INTEGER NOT NULL)",
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_${GLIDE_CONFUSIONS_TABLE}_lang_wrong_intended_prev` " +
+                        "ON `$GLIDE_CONFUSIONS_TABLE` (`lang`, `wrong`, `intended`, `prev`)",
+                )
+            }
+        }
+
         fun new(context: Context): LearnedWordsDatabase =
             Room.databaseBuilder(context, LearnedWordsDatabase::class.java, DB_FILE_NAME)
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 // Only reachable if no migration path exists at all. Losing a learned vocabulary is bad;
                 // an input method that crash-loops on open is worse, and the user could not even switch
                 // keyboards to fix it. Same trade as the dictation history.

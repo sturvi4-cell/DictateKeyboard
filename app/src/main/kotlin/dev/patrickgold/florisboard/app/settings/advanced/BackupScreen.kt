@@ -98,6 +98,7 @@ import org.florisboard.lib.kotlin.io.subDir
 import org.florisboard.lib.kotlin.io.subFile
 import org.florisboard.lib.kotlin.io.writeJson
 import dev.patrickgold.florisboard.ime.dictionary.DictionaryManager
+import dev.patrickgold.florisboard.ime.dictionary.GlideLearningStore
 import dev.patrickgold.florisboard.ime.dictionary.LearnedWordsStore
 
 object Backup {
@@ -121,6 +122,7 @@ object Backup {
     const val PERSONAL_DICTIONARY_JSON_NAME = "personal_dictionary.json"
     const val LEARNED_WORDS_JSON_NAME = "learned_words.json"
     const val LEARNED_BIGRAMS_JSON_NAME = "learned_bigrams.json"
+    const val GLIDE_CONFUSIONS_JSON_NAME = "glide_confusions.json"
     const val DICTIONARY_DIR = "dictionary"
     // The user's own symbol pages (issue #342). A setting, so it travels with the preferences, but a file of
     // its own beside them, as on the device; an archive without it is one whose every key was the default.
@@ -319,6 +321,10 @@ fun BackupScreen() = FlorisScreen {
                 dir.subFile(Backup.PERSONAL_DICTIONARY_JSON_NAME).writeJson(personal)
                 dir.subFile(Backup.LEARNED_WORDS_JSON_NAME).writeJson(learned)
                 dir.subFile(Backup.LEARNED_BIGRAMS_JSON_NAME).writeJson(pairs)
+                // What the swipes taught travels with the learned words: same database, same switch.
+                runCatching { GlideLearningStore.exportConfusions(context) }.getOrNull()
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.let { dir.subFile(Backup.GLIDE_CONFUSIONS_JSON_NAME).writeJson(it) }
             }
         }
         val workspaceFilesDir = workspace.inputDir.subDir("files")
