@@ -110,18 +110,19 @@ abstract class GlideTraceDatabase : RoomDatabase() {
  *
  * **Nothing here is ever deleted by the keyboard.** There is no limit, no rotation and no clean-up; the
  * only thing that removes swipes is [deleteAll], which the user asks for and confirms. They stay on the
- * phone: nothing is sent anywhere, the database is not in the system backup (the backup rules list what
- * is, and this is not listed — like the learned words), and the way out is [exportPending], a file
- * the owner fetches over USB.
+ * phone, in the app's private storage: nothing is sent anywhere, and the database is not in the system
+ * backup (the backup rules list what is, and this is not listed — like the learned words).
+ *
+ * The only way out is [exportPending], and only when somebody asks for it — the button in the settings,
+ * or the owner's computer over USB ([dev.patrickgold.florisboard.ime.text.gestures.GlideTraceExportReceiver]).
+ * It never runs by itself: an export is a copy in storage the computer can read, and such a copy is
+ * made on request and removed again with [deleteExports] once it has been fetched.
  *
  * A swipe is written once, when it is known what became of it, so nothing is ever updated.
  */
 object GlideTraceStore {
     /** Where exports go, under the app's external files — `Android/data/<package>/files/glide-traces`. */
     const val EXPORT_DIR = "glide-traces"
-
-    /** A new file is written by itself once this many swipes have been made since the last. */
-    const val AUTO_EXPORT_EVERY = 500
 
     private const val PREFS = "dictate_glide_traces"
     private const val LAST_EXPORTED = "last_exported_id"
@@ -161,7 +162,7 @@ object GlideTraceStore {
     ) {
         if (swipe.xs.size < 2) return
         val dao = db(context).dao()
-        val id = writing.withLock {
+        writing.withLock {
             val layout = swipe.board.id
             val geometry = GlideTraceFormat.geometryOf(swipe.board)
             val boardRow = boardRows["$layout|$geometry"]
@@ -169,21 +170,31 @@ object GlideTraceStore {
                     .also { boardRows["$layout|$geometry"] = it }
             val line = GlideTraceFormat.swipeLine(
                 swipe, boardRow, System.currentTimeMillis() / 1000L, lang, word, anchor, outcome, meant,
-            )
+            ) ?: return
             dao.insert(GlideTraceEntry(data = GlideTraceFormat.pack(line)))
-        }
-        if (id - meta(context).getLong(LAST_EXPORTED, 0L) >= AUTO_EXPORT_EVERY) {
-            runCatching { exportPending(context) }
         }
     }
 
     suspend fun count(context: Context): Long = db(context).dao().count()
 
-    /** Bytes the swipes take on the phone: the database, and the exported files not yet fetched and removed. */
+    /** Bytes the swipes take in the keyboard's own storage. */
     fun sizeBytes(context: Context): Long {
         val app = context.applicationContext
-        val database = listOf("", "-wal", "-shm").sumOf { app.getDatabasePath(GlideTraceDatabase.DB_FILE_NAME + it).length() }
-        return database + (exportDir(app)?.listFiles()?.sumOf { it.length() } ?: 0L)
+        return listOf("", "-wal", "-shm").sumOf { app.getDatabasePath(GlideTraceDatabase.DB_FILE_NAME + it).length() }
+    }
+
+    /** The exported files still lying on the phone: how many, and their bytes. */
+    fun exports(context: Context): Pair<Int, Long> {
+        val files = exportDir(context.applicationContext)?.listFiles().orEmpty()
+        return files.size to files.sumOf { it.length() }
+    }
+
+    /**
+     * Removes the exported files, once they have been fetched; the number removed. The swipes
+     * themselves stay in the database, and are not exported a second time.
+     */
+    suspend fun deleteExports(context: Context): Int = withContext(Dispatchers.IO) {
+        exporting.withLock { exportDir(context.applicationContext)?.listFiles().orEmpty().count { it.delete() } }
     }
 
     private fun exportDir(context: Context): File? = context.getExternalFilesDir(null)?.let { File(it, EXPORT_DIR) }

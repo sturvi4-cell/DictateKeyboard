@@ -22,32 +22,39 @@ Nothing is kept
 - in a password field, in incognito mode, or in a field that asks for no suggestions;
 - while "Learn words as you type" is off, or "Keep my swipes for training" is off
   (Settings → Dictionary);
-- of anything that is not a word: the words in front (`prev`) and `meant` are left out when they
-  contain digits or symbols.
+- of anything that is not a word: the words in front (`prev`), the candidates and `meant` are left
+  out when they contain digits or symbols, and a swipe whose own word is not one is not kept at all.
 
 All of that is decided in one place, `LearningGate`, the same one the learned words go through.
 
-**Nothing is ever deleted automatically.** There is no limit and no rotation. The only way swipes
-leave the phone's storage is Settings → Dictionary → Collected swipes → Delete all, which asks first
-and also removes the exported files. Nothing is sent over the network, and neither the database nor
-the exports are part of Android's cloud backup or device transfer.
+**Nothing is ever deleted automatically.** There is no limit and no rotation. The only thing that
+removes swipes is "Delete collected swipes" (Settings → Dictionary → Collected swipes, and on the
+Learned words screen), which asks first and also removes the exported files. "Forget everything" on
+the Learned words screen forgets what the keyboard *learned* from swipes and leaves the swipes
+themselves alone, and says so. Nothing is sent over the network, and neither the database nor the
+exports are part of Android's cloud backup or device transfer.
 
 ## Where it is
 
-- On the phone, privately: the database `dictate_glide_traces` (one squeezed line per swipe, about
-  0.3–0.5 KB; 1,000 swipes a day is some 10–15 MB a month).
-- Exports: `Android/data/net.devemperor.dictate/files/glide-traces/traces-<first id>-<last id>.jsonl.gz`.
-  An export holds only the swipes that no earlier export held, so the files never overlap; put side
-  by side they are the whole history. The swipes stay in the database as well.
+- On the phone, in the app's private storage and nowhere else: the database `dictate_glide_traces`
+  (one squeezed line per swipe, about 0.3–0.5 KB; 1,000 swipes a day is some 10–15 MB a month).
+- An export, when one is asked for:
+  `Android/data/net.devemperor.dictate/files/glide-traces/traces-<first id>-<last id>.jsonl.gz`.
+  It holds only the swipes that no earlier export held, so the files never overlap; put side by
+  side they are the whole history. The swipes stay in the database as well.
 
-An export is written
+An export is **only** written on request — never by itself:
 
-- by itself, every 500 swipes;
 - from Settings → Dictionary → Collected swipes → Export new;
-- from a computer, without touching the phone (see below).
+- from a computer, without touching the phone (below).
+
+An exported file is a copy outside the app's private storage, so it should not lie there longer than
+it takes to fetch it: pull, then delete (step 3 below, or "Delete exported files" in the same
+dialog). Deleting the files does not make the swipes export again — the next export starts after
+the last one.
 
 **Uninstalling the app deletes both the database and the exports.** Updating it in place
-(`adb install -r`) keeps both. Pull the files before anything that might uninstall.
+(`adb install -r`) keeps both. Export and pull before anything that might uninstall.
 
 ## Getting it off the phone
 
@@ -59,13 +66,16 @@ adb shell am broadcast --user 0 \
 # 2. Copy the files to the computer.
 adb pull /sdcard/Android/data/net.devemperor.dictate/files/glide-traces ./glide-traces
 
-# 3. (optional) Remove the copied files from the phone; the swipes stay in the keyboard's database.
-adb shell rm /sdcard/Android/data/net.devemperor.dictate/files/glide-traces/traces-*.jsonl.gz
+# 3. Remove the copied files from the phone; the swipes stay in the keyboard's database.
+#    Prints the number of files removed (result).
+adb shell am broadcast --user 0 \
+    -n net.devemperor.dictate/dev.patrickgold.florisboard.ime.text.gestures.GlideTraceExportReceiver \
+    -a net.devemperor.dictate.DELETE_EXPORTED_GLIDE_TRACES
 ```
 
-The broadcast is accepted only from a sender holding `android.permission.DUMP`, which the adb shell
-has and an installed app cannot get. `result=0, data="nothing new to export"` means every swipe is
-already in a file. A debug build is `net.devemperor.dictate.debug` in both commands.
+Both broadcasts are accepted only from a sender holding `android.permission.DUMP`, which the adb
+shell has and an installed app cannot get. `result=0, data="nothing new to export"` means every
+swipe is already in a file. A debug build is `net.devemperor.dictate.debug` in all three commands.
 
 ## Format
 

@@ -68,6 +68,8 @@ import dev.patrickgold.florisboard.ime.nlp.latin.WordLearningGate
 import dev.patrickgold.florisboard.ime.nlp.math.MathSuggestionCandidate
 import dev.patrickgold.florisboard.ime.popup.PopupMappingComponent
 import dev.patrickgold.florisboard.ime.text.composing.Composer
+import dev.patrickgold.florisboard.ime.text.gestures.GlideCorrectionTracker
+import dev.patrickgold.florisboard.ime.text.gestures.GlideLearning
 import dev.patrickgold.florisboard.ime.text.gestures.SwipeAction
 import dev.patrickgold.florisboard.ime.text.key.KeyCode
 import dev.patrickgold.florisboard.ime.text.key.KeyType
@@ -839,7 +841,8 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             val picked = candidate.text.toString()
             val content = editorInstance.activeContent
             val before = content.textBeforeSelection.removeSuffix(content.composingText).trimEnd()
-            val previous = before.takeLastWhile { DictFold.isWordChar(it) || it == '\'' }
+            // …and only a whole word: the tail of `p@ssw0rd` is not the word `rd` (one rule, with the swipes').
+            val previous = GlideLearning.previousWordOf(GlideCorrectionTracker.anchorOf(before))
             if (previous.isNotEmpty()) {
                 nlpManager.learnWordPair(previous, picked)
             }

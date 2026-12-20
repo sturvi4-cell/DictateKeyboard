@@ -134,6 +134,9 @@ fun LearnedWordsScreen() = FlorisScreen {
                     color = MaterialTheme.colorScheme.error,
                 )
             }
+            // The swipes kept for training are not "what was learned": nothing on this screen removes
+            // them but the button this puts here.
+            CollectedSwipesNote(modifier = Modifier.padding(top = 8.dp))
         }
 
 

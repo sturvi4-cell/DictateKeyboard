@@ -32,8 +32,8 @@ class GlideTraceFormatTest {
     private val board = GlideStand.board("qwerty", "en", "en")
     private val words = mapOf("hello" to 200, "world" to 200, "would" to 210, "quick" to 180, "help" to 190)
 
-    private fun recorded(word: String, random: Random = Random(7)): GlideSwipe {
-        val glide = StatisticalGlideTypingClassifier(GlideStand.FixedVocabulary(words))
+    private fun recorded(word: String, random: Random = Random(7), vocabulary: Map<String, Int> = words): GlideSwipe {
+        val glide = StatisticalGlideTypingClassifier(GlideStand.FixedVocabulary(vocabulary))
             .also { it.setLayout(board.keys, board.subtype) }
         for (point in GlideStand.humanTrace(board, word, random, 0.15f)) glide.addGesturePoint(point)
         return assertNotNull(glide.recognize(8))
@@ -45,7 +45,7 @@ class GlideTraceFormatTest {
         anchor: String = "hello",
         outcome: Outcome = Outcome.KEPT,
         meant: String? = null,
-    ) = GlideTraceFormat.swipeLine(swipe, boardRow = 3, time = 1_800_000_000, lang = "en", word, anchor, outcome, meant)
+    ) = assertNotNull(GlideTraceFormat.swipeLine(swipe, boardRow = 3, time = 1_800_000_000, lang = "en", word, anchor, outcome, meant))
 
     @Test
     fun `a line says what was swiped, over what, and what became of it`() {
@@ -118,6 +118,20 @@ class GlideTraceFormatTest {
     }
 
     @Test
+    fun `a candidate that is not a word is not listed, and a swipe of one is not kept`() {
+        // What a personal dictionary can hold: things that are swiped like `world` and are not words.
+        val vocabulary = words + mapOf("wor_ld" to 250, "wo#rld" to 250, "world" to 200)
+        val swipe = recorded("world", vocabulary = vocabulary)
+        assertTrue(swipe.candidates.any { it.word == "wor_ld" || it.word == "wo#rld" }, "the stand offers ${swipe.candidates.map { it.word }}")
+        val listed = Json.parseToJsonElement(line(swipe)).jsonObject.getValue("cands").jsonArray
+            .map { it.jsonObject.getValue("w").jsonPrimitive.content }
+        assertTrue(listed.isNotEmpty() && listed.all { it in words }, "$listed")
+        assertTrue("world" in listed)
+        // …and the line is the only place a swipe's words are written from.
+        assertEquals(null, GlideTraceFormat.swipeLine(swipe, 3, 1_800_000_000, "en", "wor_ld", "hello", Outcome.KEPT, null))
+    }
+
+    @Test
     fun `a board is the same text at any size and reads back`() {
         val swipe = recorded("help")
         val geometry = GlideTraceFormat.geometryOf(swipe.board)
@@ -143,7 +157,7 @@ class GlideTraceFormatTest {
                 val outcome = outcomes[random.nextInt(outcomes.size)]
                 val written = if (outcome == Outcome.PICKED || outcome == Outcome.RESWIPED) swipe.candidates.getOrNull(1)?.word ?: word else word
                 val meant = word.takeIf { outcome == Outcome.PICKED || outcome == Outcome.RESWIPED }
-                out.write(GlideTraceFormat.withId(id, GlideTraceFormat.swipeLine(swipe, 1, 1_800_000_000 + id, "en", written, "hello", outcome, meant)) + "\n")
+                out.write(GlideTraceFormat.withId(id, GlideTraceFormat.swipeLine(swipe, 1, 1_800_000_000 + id, "en", written, "hello", outcome, meant)!!) + "\n")
             }
         }
         assertTrue(File(dir, "traces-0000001-0000040.jsonl.gz").length() > 0)

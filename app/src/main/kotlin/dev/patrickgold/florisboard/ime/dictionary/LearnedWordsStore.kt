@@ -246,7 +246,10 @@ object LearnedWordsStore {
     suspend fun forgetAll(context: Context) {
         db(context).dao().deleteUnpromotedWords()
         db(context).dao().deleteAllBigrams()
-        // What the swipes taught is an observation like the rest, and goes with it.
+        // What the swipes taught — corrections, words in use, where the keys are passed — is an
+        // observation like the rest, and goes with it. The swipes kept for training do not: those are
+        // only ever removed by their own button ([GlideTraceStore.deleteAll]), which the screen that
+        // calls this shows beside it.
         GlideLearningStore.forgetAll(context)
         invalidate()
     }
@@ -270,6 +273,8 @@ object LearnedWordsStore {
     suspend fun wipeAll(context: Context) {
         db(context).dao().deleteAllWords()
         db(context).dao().deleteAllBigrams()
+        // As in [forgetAll]: what was learned goes, the swipes kept for training stay. A restore replaces
+        // what a backup carries, and a backup does not carry those.
         GlideLearningStore.forgetAll(context)
         invalidate()
     }

@@ -137,7 +137,8 @@ object GlideTraceFormat {
     /**
      * The line for [swipe], which wrote [word] after [anchor] and came to [outcome]. [boardRow] is where
      * its board is stored. Words that [LearningGate] does not take for words are left out: the ones in
-     * front are dropped, and a [meant] that is not a word is not said.
+     * front are dropped, a candidate that is not a word is not listed, and a [meant] that is not a word
+     * is not said. Null when [word] itself is not one — then there is nothing to write down.
      */
     fun swipeLine(
         swipe: GlideSwipe,
@@ -148,7 +149,8 @@ object GlideTraceFormat {
         anchor: String,
         outcome: Outcome,
         meant: String?,
-    ): String {
+    ): String? {
+        if (!LearningGate.admits(LearningGate.Form.WORD, word)) return null
         val (kw, kh) = keySizeOf(swipe.board)
         fun steps(values: IntArray): List<Int> = List(values.size) { if (it == 0) values[0] else values[it] - values[it - 1] }
         val xs = IntArray(swipe.xs.size) { (swipe.xs[it] / kw * UNITS_PER_KEY).roundToInt() }
@@ -158,7 +160,9 @@ object GlideTraceFormat {
                 t = time, lang = lang, board = boardRow, kw = kw, kh = kh,
                 x = steps(xs), y = steps(ys), ms = steps(swipe.times),
                 prev = wordsBefore(anchor),
-                cands = swipe.candidates.take(MAX_CANDIDATES).map {
+                // A candidate comes from the dictionaries, the user's own included, and what is in those
+                    // is not all words: the same test as for every other word that is written down.
+                cands = swipe.candidates.filter { LearningGate.admits(LearningGate.Form.WORD, it.word) }.take(MAX_CANDIDATES).map {
                     Candidate(it.word, it.score, it.shape, it.location, it.ends, it.frequency, it.afterOne, it.afterTwo, it.usage, it.followed, it.corrected)
                 },
                 word = word,

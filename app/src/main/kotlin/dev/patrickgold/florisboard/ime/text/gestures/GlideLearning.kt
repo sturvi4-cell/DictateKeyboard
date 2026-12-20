@@ -188,7 +188,6 @@ class GlideLearning(context: Context) {
     ) {
         val swipe = glide.payload.swipe ?: return
         if (!prefs.glide.collectTraces.get()) return
-        if (!LearningGate.admits(LearningGate.Form.WORD, glide.word)) return
         scope.launch {
             runCatching {
                 GlideTraceStore.record(glide.payload.permit, appContext, swipe, glide.lang, glide.word, glide.anchor, outcome, meant)
