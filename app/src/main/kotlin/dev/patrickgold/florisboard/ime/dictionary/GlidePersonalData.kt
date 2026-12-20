@@ -28,21 +28,33 @@ class GlidePersonalData internal constructor(
 
     val isEmpty: Boolean get() = corrections.isEmpty()
 
+    /** The hashes of the words corrected away from, sorted. */
+    private val correctedHashes: IntArray = corrections.keys.map { it.hashCode() }.sorted().toIntArray()
+
     /**
-     * The view of this for one swipe: [fold] is the language's folding, [prev] the folded word in front
-     * of the cursor ("" for none).
+     * The view of this for one swipe: [fold] is the language's folding — [caseOnly] when it does no more
+     * than write a word small — and [prev] the folded word in front of the cursor ("" for none).
      */
-    fun forSwipe(prev: String, fold: (String) -> String): GlidePersonal = Swipe(this, prev, fold)
+    fun forSwipe(prev: String, caseOnly: Boolean, fold: (String) -> String): GlidePersonal =
+        Swipe(this, prev, caseOnly, fold)
 
     private class Swipe(
         private val data: GlidePersonalData,
         private val prev: String,
+        private val caseOnly: Boolean,
         private val fold: (String) -> String,
     ) : GlidePersonal {
         override val hasCorrections: Boolean get() = data.corrections.isNotEmpty()
 
         override fun correctionsOf(word: String): List<GlidePersonal.Correction> {
-            val rows = data.corrections[fold(word)] ?: return emptyList()
+            // Asked for every candidate of every swipe, and the answer is nearly always "none": a look
+            // at the word's hash — which a string keeps — settles that without touching the table.
+            if (caseOnly && word.isNotEmpty() && !word[0].isUpperCase() &&
+                java.util.Arrays.binarySearch(data.correctedHashes, word.hashCode()) < 0
+            ) {
+                return emptyList()
+            }
+            val rows = data.corrections[keyOf(word)] ?: return emptyList()
             return rows.map { row ->
                 GlidePersonal.Correction(
                     intended = row.intended,
@@ -51,7 +63,14 @@ class GlidePersonalData internal constructor(
             }
         }
 
-        override fun keyOf(word: String): String = fold(word)
+        /**
+         * Asked for every candidate of every swipe, and nearly every one of them is written small
+         * already: where folding is no more than that, such a word is its own key and is not copied.
+         */
+        override fun keyOf(word: String): String {
+            if (caseOnly && word.none { it.isUpperCase() }) return word
+            return fold(word)
+        }
 
         override fun equals(other: Any?) = other is Swipe && other.data === data && other.prev == prev
         override fun hashCode() = 31 * System.identityHashCode(data) + prev.hashCode()

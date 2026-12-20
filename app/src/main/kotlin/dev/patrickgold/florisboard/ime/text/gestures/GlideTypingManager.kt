@@ -130,6 +130,10 @@ class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
                     nlpManager.glideFollowCounts(subtypeManager.activeSubtype, editorInstance.activeContent)
                 }.getOrNull()
             )
+            // …and so does what the user did with earlier swipes of the same words. On the same terms.
+            glideTypingClassifier.setPersonal(
+                runCatching { learning.personalFor(subtypeManager.activeSubtype, editorInstance.activeContent) }.getOrNull()
+            )
             val suggestions = glideTypingClassifier.getSuggestions(MAX_SUGGESTION_COUNT, true)
 
             withContext(Dispatchers.Main) {

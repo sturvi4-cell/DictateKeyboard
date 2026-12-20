@@ -12,7 +12,6 @@ package dev.patrickgold.florisboard.ime.text.gestures
 
 import dev.patrickgold.florisboard.ime.nlp.latin.DictFold
 import dev.patrickgold.florisboard.ime.nlp.latin.EvalKeyboard
-import dev.patrickgold.florisboard.ime.nlp.latin.NgramIndex
 import java.io.File
 import kotlin.math.exp
 import kotlin.random.Random
@@ -69,8 +68,6 @@ class GlideEvalTest {
         Lang("en", "qwerty", "en"),
     )
 
-    private class Sample(val word: String, val previous: List<String>)
-
     private class Outcome(var n: Int = 0, var top1: Int = 0, var top3: Int = 0) {
         fun line() = "%5.1f%% %5.1f%%".format(100.0 * top1 / maxOf(n, 1), 100.0 * top3 / maxOf(n, 1))
     }
@@ -98,31 +95,6 @@ class GlideEvalTest {
         return out
     }
 
-    /** The context tables of [lang] as the classifier is given them, for the words in [previous]. */
-    private class Tables(private val lang: String) {
-        private val fold: (String) -> String = { DictFold.foldKey(lang, it) }
-        private fun table(kind: String) =
-            GlideStand.repoFile("app/src/main/assets/ime/dict/${lang}_$kind.txt")
-                ?.let { NgramIndex.parse(it.readText(), if (DictFold.hasNonTrivialFold(lang)) fold else null) }
-                ?: NgramIndex.EMPTY
-        private val pairs = table("bigrams")
-        private val triples = table("trigrams")
-
-        fun after(previous: List<String>): StatisticalGlideTypingClassifier.FollowCounts? {
-            if (previous.isEmpty() || pairs.isEmpty) return null
-            val one = fold(previous.last()) + " "
-            val two = if (previous.size >= 2) previous.joinToString(" ", postfix = " ") { fold(it) } else null
-            return object : StatisticalGlideTypingClassifier.FollowCounts {
-                override fun afterOne(word: String) = pairs.countOf(one + fold(word))
-                override fun afterTwo(word: String) = if (two == null) 0 else triples.countOf(two + fold(word))
-            }
-        }
-    }
-
-    private fun swipeable(board: GlideStand.Board, word: String): Boolean =
-        word.length >= 2 && word.all { it.isLetter() && board.naturalKey(it) != null } &&
-            word.map { board.naturalKey(it) }.distinct().size >= 2
-
     private fun drawByFrequency(words: List<Pair<String, Int>>, n: Int, rng: Random): List<String> {
         val cumulative = DoubleArray(words.size)
         var total = 0.0
@@ -136,25 +108,15 @@ class GlideEvalTest {
         }
     }
 
-    /** The held-out running text for [lang]: every word long enough to be swiped, known or not. */
-    private fun text(lang: String, board: GlideStand.Board): List<Sample> {
-        val file = GlideStand.repoFile("app/src/test/resources/typing-eval/$lang.txt") ?: return emptyList()
-        return file.readLines().mapNotNull { line ->
-            val parts = line.split(' ')
-            if (parts.size != 3 || !swipeable(board, parts[2])) return@mapNotNull null
-            Sample(parts[2], parts.take(2).filter { it != "-" })
-        }.take(TEXT)
-    }
-
     /** One swipe per sample, ranked under every model. The result is per model, in order. */
     private fun measure(
         glide: StatisticalGlideTypingClassifier,
         board: GlideStand.Board,
-        samples: List<Sample>,
+        samples: List<GlideStand.Sample>,
         aim: Float,
         models: List<StatisticalGlideTypingClassifier.Model>,
         known: Map<String, String>?,
-        tables: Tables?,
+        tables: GlideStand.Tables?,
         nanos: LongArray,
     ): List<Outcome> {
         val rng = Random(SEED)
@@ -203,20 +165,20 @@ class GlideEvalTest {
             val board = GlideStand.board(lang.layout, lang.popups, lang.code)
             val shipped = EvalKeyboard.parseDict(bundled.readText())
             // The same words are swiped against every dictionary, drawn from the shipped one.
-            val ranked = shipped.entries.filter { swipeable(board, it.key) }.sortedByDescending { it.value }
+            val ranked = shipped.entries.filter { GlideStand.swipeable(board, it.key) }.sortedByDescending { it.value }
                 .map { it.key to it.value }
             val rng = Random(SEED)
-            val common = drawByFrequency(ranked, COMMON, rng).map { Sample(it, emptyList()) }
+            val common = drawByFrequency(ranked, COMMON, rng).map { GlideStand.Sample(it, emptyList()) }
             val tail = ranked.subList(minOf(5_000, ranked.size), minOf(60_000, ranked.size))
-                .let { band -> List(TAIL) { Sample(band[rng.nextInt(band.size)].first, emptyList()) } }
-            val text = text(lang.code, board)
-            val tables = Tables(lang.code)
+                .let { band -> List(TAIL) { GlideStand.Sample(band[rng.nextInt(band.size)].first, emptyList()) } }
+            val text = GlideStand.text(lang.code, board, TEXT)
+            val tables = GlideStand.Tables(lang.code)
 
             for ((name, file) in listOfNotNull(baseline?.let { "before" to it }, "bundled" to bundled)) {
                 val freq = if (file === bundled) shipped else EvalKeyboard.parseDict(file.readText())
                 val known = HashMap<String, String>()
                 for (word in freq.keys.sortedByDescending { freq.getValue(it) }) {
-                    if (swipeable(board, word)) known.putIfAbsent(DictFold.foldKey(lang.code, word), word)
+                    if (GlideStand.swipeable(board, word)) known.putIfAbsent(DictFold.foldKey(lang.code, word), word)
                 }
                 val glide = StatisticalGlideTypingClassifier(GlideStand.FixedVocabulary(freq))
                     .also { it.setLayout(board.keys, board.subtype) }

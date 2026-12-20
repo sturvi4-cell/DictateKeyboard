@@ -14,6 +14,8 @@ import dev.patrickgold.florisboard.ime.core.Subtype
 import dev.patrickgold.florisboard.ime.keyboard.CaseSelector
 import dev.patrickgold.florisboard.ime.text.key.KeyCode
 import dev.patrickgold.florisboard.ime.text.key.KeyType
+import dev.patrickgold.florisboard.ime.nlp.latin.DictFold
+import dev.patrickgold.florisboard.ime.nlp.latin.NgramIndex
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKey
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyData
 import dev.patrickgold.florisboard.lib.FlorisLocale
@@ -287,5 +289,45 @@ internal object GlideStand {
             }
         }
         return out
+    }
+
+    // ── Words to swipe ───────────────────────────────────────────────────────────────────────────────────
+
+    /** A word to swipe, with the words in front of it. */
+    class Sample(val word: String, val previous: List<String>)
+
+    /** The context tables of [lang] as the classifier is given them, for the words in [previous]. */
+    class Tables(private val lang: String) {
+        private val fold: (String) -> String = { DictFold.foldKey(lang, it) }
+        private fun table(kind: String) =
+            repoFile("app/src/main/assets/ime/dict/${lang}_$kind.txt")
+                ?.let { NgramIndex.parse(it.readText(), if (DictFold.hasNonTrivialFold(lang)) fold else null) }
+                ?: NgramIndex.EMPTY
+        private val pairs = table("bigrams")
+        private val triples = table("trigrams")
+
+        fun after(previous: List<String>): StatisticalGlideTypingClassifier.FollowCounts? {
+            if (previous.isEmpty() || pairs.isEmpty) return null
+            val one = fold(previous.last()) + " "
+            val two = if (previous.size >= 2) previous.joinToString(" ", postfix = " ") { fold(it) } else null
+            return object : StatisticalGlideTypingClassifier.FollowCounts {
+                override fun afterOne(word: String) = pairs.countOf(one + fold(word))
+                override fun afterTwo(word: String) = if (two == null) 0 else triples.countOf(two + fold(word))
+            }
+        }
+    }
+
+    fun swipeable(board: Board, word: String): Boolean =
+        word.length >= 2 && word.all { it.isLetter() && board.naturalKey(it) != null } &&
+            word.map { board.naturalKey(it) }.distinct().size >= 2
+
+    /** The held-out running text for [lang]: every word long enough to be swiped, known or not. */
+    fun text(lang: String, board: Board, limit: Int): List<Sample> {
+        val file = repoFile("app/src/test/resources/typing-eval/$lang.txt") ?: return emptyList()
+        return file.readLines().mapNotNull { line ->
+            val parts = line.split(' ')
+            if (parts.size != 3 || !swipeable(board, parts[2])) return@mapNotNull null
+            Sample(parts[2], parts.take(2).filter { it != "-" })
+        }.take(limit)
     }
 }

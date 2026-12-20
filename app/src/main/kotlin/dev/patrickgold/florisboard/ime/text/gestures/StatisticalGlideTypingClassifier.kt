@@ -72,6 +72,19 @@ class StatisticalGlideTypingClassifier internal constructor(
         lruSuggestionCache.evictAll()
     }
 
+    @Volatile
+    private var personal: GlidePersonal? = null
+
+    /**
+     * Sets what this user's earlier swipes have taught, as it applies to the swipe being made; null when
+     * nothing has been learned or learning is off. Stays until set again.
+     */
+    fun setPersonal(personal: GlidePersonal?) {
+        if (personal == this.personal) return
+        this.personal = personal
+        lruSuggestionCache.evictAll()
+    }
+
     private class NlpVocabulary(context: Context) : Vocabulary {
         private val nlpManager by context.nlpManager()
         override fun words(subtype: Subtype) = nlpManager.getListOfWords(subtype)
@@ -275,7 +288,14 @@ class StatisticalGlideTypingClassifier internal constructor(
         /** Times the word was seen after the previous word, and after the previous two. */
         val afterOne: Long = 0,
         val afterTwo: Long = 0,
-    )
+    ) {
+        /**
+         * How sure it is that the user means this word when the swipe also fits another one they have
+         * corrected into it before: [GlidePersonal.Correction.strength], summed over those other words
+         * among the candidates. Zero for a word nobody was ever corrected into.
+         */
+        var corrected: Float = 0f
+    }
 
     /**
      * How the fit of a path and the likelihood of a word are weighed against each other.
@@ -297,7 +317,21 @@ class StatisticalGlideTypingClassifier internal constructor(
         val locationWeight: Float = 1f,
         val endStd: Float = END_STD,
         val natsPerStep: Float = 11f / 127f,
+        val correctionWeight: Float = CORRECTION_NATS,
     ) {
+        /** Everything known about [match], as one number to rank by. */
+        fun score(match: Match): Float = logMatch(match) + logPrior(match) + logCorrected(match)
+
+        /**
+         * What the user's own corrections add, in nats: at most [correctionWeight] for a word they have
+         * been corrected into many times, about a quarter of that after the first time.
+         *
+         * Bounded on purpose. Two words that a swipe confuses are within a fraction of a nat of each
+         * other — that is why it confuses them — so this much settles the matter between them; a word
+         * whose path fits clearly worse stays behind, whatever was learned.
+         */
+        fun logCorrected(match: Match): Float = correctionWeight * match.corrected.coerceAtMost(1f)
+
         /**
          * Log likelihood of the swipe given the word, up to a constant: the logarithm of two Gaussians'
          * product. The product itself underflows to zero for any path more than a few deviations off,
@@ -325,6 +359,9 @@ class StatisticalGlideTypingClassifier internal constructor(
         }
 
         companion object {
+            /** The most a learned correction may add to a word's score; see [logCorrected]. */
+            const val CORRECTION_NATS = 0.8f
+
             val DEFAULT = Model(priorWeight = 0.07f, pairWeight = 300f, tripleWeight = 900f)
         }
     }
@@ -401,7 +438,29 @@ class StatisticalGlideTypingClassifier internal constructor(
                 afterTwo = follow?.afterTwo(word) ?: 0,
             ))
         }
+        personal?.takeIf { it.hasCorrections }?.let { markCorrected(matches, it) }
         return matches
+    }
+
+    /**
+     * Fills in [Match.corrected]: for every candidate the user has been corrected *away from*, the word
+     * they meant gets the credit — if the swipe could be that word too, which is the only case where the
+     * correction has anything to say.
+     */
+    private fun markCorrected(matches: List<Match>, personal: GlidePersonal) {
+        var byKey: HashMap<String, Match>? = null
+        for (match in matches) {
+            val corrections = personal.correctionsOf(match.word)
+            if (corrections.isEmpty()) continue
+            val index = byKey ?: HashMap<String, Match>(matches.size * 2).also { map ->
+                // The first of two spellings with one key is the commoner path; either would do.
+                for (other in matches) map.putIfAbsent(personal.keyOf(other.word), other)
+                byKey = map
+            }
+            for (correction in corrections) {
+                index[correction.intended]?.let { it.corrected += correction.strength }
+            }
+        }
     }
 
     /** The [maxSuggestionCount] likeliest of [matches] under [model], best first. */
@@ -409,7 +468,7 @@ class StatisticalGlideTypingClassifier internal constructor(
         val candidates = arrayListOf<String>()
         val candidateScores = arrayListOf<Float>()
         for (match in matches) {
-            val score = model.logMatch(match) + model.logPrior(match)
+            val score = model.score(match)
             var at = 0
             while (at < candidateScores.size && candidateScores[at] >= score) at++
             if (at < maxSuggestionCount) {

@@ -119,7 +119,7 @@ class GlideLearning(context: Context) {
         val data = GlideLearningStore.data(appContext, lang)
         if (data.isEmpty) return null
         val prev = previousWordOf(GlideCorrectionTracker.anchorOf(content.textBeforeSelection))
-        return data.forSwipe(DictFold.foldKey(lang, prev)) { DictFold.foldKey(lang, it) }
+        return data.forSwipe(DictFold.foldKey(lang, prev), !DictFold.hasNonTrivialFold(lang)) { DictFold.foldKey(lang, it) }
     }
 
     /**
