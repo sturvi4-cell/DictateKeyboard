@@ -163,6 +163,16 @@ class NlpManager(context: Context) {
     var debugOverlayVersion = MutableStateFlow(0)
 
     init {
+        // From here on [LearningGate] knows where the user is writing. Until this ran it refuses.
+        LearningGate.place = {
+            val state = keyboardManager.activeState
+            LearningGate.Place(
+                learningOn = prefs.wordLearningIsOn,
+                isPrivateSession = state.isIncognitoMode,
+                isPasswordField = state.keyVariation == KeyVariation.PASSWORD,
+                suggestionsWanted = wordSuggestionsWanted(),
+            )
+        }
         clipboardManager.primaryClipFlow.collectLatestIn(scope) {
             assembleCandidates()
         }
@@ -553,9 +563,9 @@ class NlpManager(context: Context) {
         weight: Int = 1,
         trustedByUser: Boolean = false,
     ) {
-        if (word.isBlank() || !prefs.wordLearningIsOn) return
+        // Asked here, where the field the word was written in is still the active one.
+        val permit = LearningGate.permit(LearningGate.Form.VOCABULARY, word) ?: return
         val subtype = subtypeManager.activeSubtype
-        val isPrivate = keyboardManager.activeState.isIncognitoMode || !wordSuggestionsWanted()
         scope.launch {
             val provider = getSuggestionProvider(subtype) as? LearningProvider ?: return@launch
             val outcome = provider.learnTypedWord(
@@ -563,7 +573,7 @@ class NlpManager(context: Context) {
                 word = word,
                 origin = origin,
                 tapPoints = tapPoints,
-                isPrivateSession = isPrivate,
+                permit = permit,
                 weight = weight,
                 trustedByUser = trustedByUser,
             )
@@ -583,12 +593,11 @@ class NlpManager(context: Context) {
      * it already holds; see [LearningProvider.learnPickedWord].
      */
     fun learnPickedWord(word: String) {
-        if (word.isBlank() || !prefs.wordLearningIsOn) return
-        if (keyboardManager.activeState.isIncognitoMode || !wordSuggestionsWanted()) return
+        val permit = LearningGate.permit(LearningGate.Form.VOCABULARY, word) ?: return
         val subtype = subtypeManager.activeSubtype
         scope.launch {
             val provider = getSuggestionProvider(subtype) as? LearningProvider ?: return@launch
-            val outcome = provider.learnPickedWord(subtype, word)
+            val outcome = provider.learnPickedWord(permit, subtype, word)
             if (!outcome.learned) return@launch
             if (outcome.readyForPromotion) promoteLearnedWord(subtype, outcome)
         }
@@ -659,11 +668,10 @@ class NlpManager(context: Context) {
 
     /** Records that [word] followed [previousWord], for the personal half of next-word prediction. */
     fun learnWordPair(previousWord: String, word: String) {
-        if (previousWord.isBlank() || word.isBlank() || !prefs.wordLearningIsOn) return
-        if (keyboardManager.activeState.isIncognitoMode) return
+        val permit = LearningGate.permit(LearningGate.Form.WORD, previousWord, word) ?: return
         val subtype = subtypeManager.activeSubtype
         scope.launch {
-            (getSuggestionProvider(subtype) as? LearningProvider)?.learnWordPair(subtype, previousWord, word)
+            (getSuggestionProvider(subtype) as? LearningProvider)?.learnWordPair(permit, subtype, previousWord, word)
         }
     }
 

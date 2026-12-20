@@ -11,14 +11,14 @@
 package dev.patrickgold.florisboard.ime.dictionary
 
 import android.content.Context
+import dev.patrickgold.florisboard.ime.nlp.LearningGate
 import dev.patrickgold.florisboard.ime.nlp.latin.WordLearningGate
 import org.florisboard.lib.kotlin.guardedByLock
 
 /**
  * The one read/write path for what the keyboard has learned from the user's swipes, in the learned
- * words' database ([LearnedWordsStore]) and under the same rules: nothing is written in a private
- * session or with word learning off — the callers see to that — and everything here goes when the user
- * has the keyboard forget what it learned.
+ * words' database ([LearnedWordsStore]) and under the same rules: nothing is written without a
+ * [LearningGate.Permit], and everything here goes when the user has the keyboard forget what it learned.
  *
  * Holds no policy, like its neighbour: which swipe counts as corrected is
  * [dev.patrickgold.florisboard.ime.text.gestures.GlideCorrectionTracker], and what a correction is worth
@@ -52,7 +52,14 @@ object GlideLearningStore {
         }
     }
 
-    suspend fun noteConfusion(context: Context, lang: String, wrong: String, intended: String, prev: String) {
+    suspend fun noteConfusion(
+        permit: LearningGate.Permit,
+        context: Context,
+        lang: String,
+        wrong: String,
+        intended: String,
+        prev: String,
+    ) {
         if (wrong.isEmpty() || intended.isEmpty() || wrong == intended) return
         dao(context).noteConfusion(lang, wrong, intended, prev, nowSeconds())
         invalidate(lang)

@@ -357,19 +357,21 @@ interface LearningProvider {
      *  a correction back. Skips the "was this a slip?" reasoning entirely, because that reasoning exists
      *  to guess at what an explicit action has just answered, and it would guess *wrong* here: a word
      *  restored from a correction is by construction one cheap edit away from a dictionary word.
+     * @param permit [LearningGate]'s word that this may be remembered at all; the caller asked it where
+     *  the word was written, which is the only place that is still known.
      */
     suspend fun learnTypedWord(
         subtype: Subtype,
         word: String,
         origin: WordOrigin,
         tapPoints: FloatArray?,
-        isPrivateSession: Boolean,
+        permit: LearningGate.Permit,
         weight: Int = 1,
         trustedByUser: Boolean = false,
     ): LearnOutcome
 
     /** Records that [word] followed [previousWord], both of them typed rather than suggested. */
-    suspend fun learnWordPair(subtype: Subtype, previousWord: String, word: String)
+    suspend fun learnWordPair(permit: LearningGate.Permit, subtype: Subtype, previousWord: String, word: String)
 
     /**
      * Counts one sighting of a word the user **tapped in the suggestion strip** (issue #375).
@@ -383,7 +385,7 @@ interface LearningProvider {
      * there is no tap evidence to judge here, so the entry test cannot run, and a rule that let picks
      * *create* entries would be a way around it. It is a way of counting use.
      */
-    suspend fun learnPickedWord(subtype: Subtype, word: String): LearnOutcome
+    suspend fun learnPickedWord(permit: LearningGate.Permit, subtype: Subtype, word: String): LearnOutcome
 
     /**
      * Drops [word] from the learned vocabulary entirely and reports whether it had already been promoted

@@ -10,6 +10,7 @@
 
 package dev.patrickgold.florisboard.ime.nlp.latin
 
+import dev.patrickgold.florisboard.ime.nlp.LearningGate
 import dev.patrickgold.florisboard.ime.nlp.WordOrigin
 import kotlin.math.floor
 import kotlin.math.pow
@@ -254,10 +255,11 @@ internal object WordLearningGate {
         isKnownWord: Boolean,
         cheapCorrectionExists: Boolean,
     ): Boolean {
-        if (!enabled) return false
-        if (isPrivateField) return false
+        // The switch, the field and the shape of the word are [LearningGate]'s to judge, for this and
+        // for everything else the keyboard remembers.
+        val place = LearningGate.Place(learningOn = enabled, isPrivateSession = isPrivateField)
+        if (LearningGate.permit(place, LearningGate.Form.VOCABULARY, word) == null) return false
         if (origin != WordOrigin.TYPED) return false
-        if (!isLearnableForm(word)) return false
         if (isKnownWord) return false
         if (cheapCorrectionExists) return false
         // A word opening a sentence used to be refused here, because auto-capitalisation makes it

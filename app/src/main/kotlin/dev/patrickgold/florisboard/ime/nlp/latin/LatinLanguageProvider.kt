@@ -25,6 +25,7 @@ import dev.patrickgold.florisboard.ime.editor.EditorContent
 import dev.patrickgold.florisboard.ime.editor.EditorRange
 import dev.patrickgold.florisboard.ime.dictionary.LearnedSnapshot
 import dev.patrickgold.florisboard.ime.dictionary.LearnedWordsStore
+import dev.patrickgold.florisboard.ime.nlp.LearningGate
 import dev.patrickgold.florisboard.ime.nlp.BreakIteratorGroup
 import dev.patrickgold.florisboard.ime.nlp.LearnOutcome
 import dev.patrickgold.florisboard.ime.nlp.LearningProvider
@@ -2224,18 +2225,17 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         word: String,
         origin: WordOrigin,
         tapPoints: FloatArray?,
-        isPrivateSession: Boolean,
+        permit: LearningGate.Permit,
         weight: Int,
         trustedByUser: Boolean,
     ): LearnOutcome {
-        val enabled = prefs.wordLearningIsOn
         // A sentence that ends on an address hands over `jannis@example.com.` — the dot stays inside the
         // run while it is being typed (issue #318) and has nothing to do with the address afterwards.
         val trimmed = WordRun.trimTrailingPunctuation(word.trim())
         // Cheap refusals first — the common case by far is a word the dictionary already knows, and this
         // runs at every word boundary.
-        if (!enabled || origin != WordOrigin.TYPED || isPrivateSession) return LearnOutcome.NOTHING
-        if (!WordLearningGate.isLearnableForm(trimmed)) return LearnOutcome.NOTHING
+        // Where it was written, and whether it is a word at all, [permit] has answered already.
+        if (origin != WordOrigin.TYPED) return LearnOutcome.NOTHING
         val lang = dictLangFor(subtype) ?: return LearnOutcome.NOTHING
         val index = lowerIndexFor(subtype)
         val folded = index.fold(trimmed)
@@ -2286,7 +2286,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         )
         if (!mayLearn) return LearnOutcome.NOTHING
 
-        val entry = LearnedWordsStore.note(appContext, trimmed, folded, lang, weight)
+        val entry = LearnedWordsStore.note(permit, appContext, trimmed, folded, lang, weight)
             ?: return LearnOutcome.NOTHING
         val score = WordLearningGate.decayedScore(entry.count, entry.lastUsed, System.currentTimeMillis() / 1000L)
         return LearnOutcome(
@@ -2299,8 +2299,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         )
     }
 
-    override suspend fun learnPickedWord(subtype: Subtype, word: String): LearnOutcome {
-        if (!prefs.wordLearningIsOn) return LearnOutcome.NOTHING
+    override suspend fun learnPickedWord(permit: LearningGate.Permit, subtype: Subtype, word: String): LearnOutcome {
         val trimmed = WordRun.trimTrailingPunctuation(word.trim())
         if (trimmed.isEmpty()) return LearnOutcome.NOTHING
         val lang = dictLangFor(subtype) ?: return LearnOutcome.NOTHING
@@ -2309,7 +2308,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         // nothing to judge — letting one in here would be a door around the gate rather than a sighting
         // of something already through it.
         if ((learnedSnapshotFor(subtype)?.scoreOfKey(folded) ?: 0.0) <= 0.0) return LearnOutcome.NOTHING
-        val entry = LearnedWordsStore.note(appContext, trimmed, folded, lang) ?: return LearnOutcome.NOTHING
+        val entry = LearnedWordsStore.note(permit, appContext, trimmed, folded, lang) ?: return LearnOutcome.NOTHING
         val score = WordLearningGate.decayedScore(entry.count, entry.lastUsed, System.currentTimeMillis() / 1000L)
         return LearnOutcome(
             learned = true,
@@ -2326,14 +2325,18 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         return LearnedWordsStore.forgetWord(appContext, word.trim(), lang)?.promoted == true
     }
 
-    override suspend fun learnWordPair(subtype: Subtype, previousWord: String, word: String) {
-        if (!prefs.wordLearningIsOn) return
+    override suspend fun learnWordPair(
+        permit: LearningGate.Permit,
+        subtype: Subtype,
+        previousWord: String,
+        word: String,
+    ) {
         val lang = dictLangFor(subtype) ?: return
         val index = lowerIndexFor(subtype)
         val prev = index.fold(previousWord.trim())
         val next = word.trim()
         if (prev.isEmpty() || next.isEmpty()) return
-        LearnedWordsStore.noteBigram(appContext, prev, next, lang)
+        LearnedWordsStore.noteBigram(permit, appContext, prev, next, lang)
     }
 
     override suspend fun notifySuggestionAccepted(subtype: Subtype, candidate: SuggestionCandidate) {

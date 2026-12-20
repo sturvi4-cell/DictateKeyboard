@@ -11,6 +11,7 @@
 package dev.patrickgold.florisboard.ime.dictionary
 
 import android.content.Context
+import dev.patrickgold.florisboard.ime.nlp.LearningGate
 import dev.patrickgold.florisboard.ime.nlp.latin.DictFold
 import dev.patrickgold.florisboard.ime.nlp.latin.WordLearningGate
 import kotlinx.coroutines.flow.Flow
@@ -165,6 +166,9 @@ object LearnedWordsStore {
     }
 
     // ── Writing ──────────────────────────────────────────────────────────────────────────────────
+    //
+    // Each of these takes a [LearningGate.Permit]: what the user writes is remembered only where that
+    // gate allows it, and asking for the permit here is what makes sure it was asked.
 
     /**
      * Records one sighting of [word] and returns the row as it now stands, or null if nothing was
@@ -172,6 +176,7 @@ object LearnedWordsStore {
      * [WordLearningGate.REJECTION_WEIGHT] when the user took an auto-correction back.
      */
     suspend fun note(
+        permit: LearningGate.Permit,
         context: Context,
         word: String,
         key: String,
@@ -184,7 +189,7 @@ object LearnedWordsStore {
     }
 
     /** Records that [word] followed [prev] (both folded by the caller for [prev]). */
-    suspend fun noteBigram(context: Context, prev: String, word: String, lang: String) {
+    suspend fun noteBigram(permit: LearningGate.Permit, context: Context, prev: String, word: String, lang: String) {
         db(context).dao().noteBigram(prev, word, lang, nowSeconds())
         invalidate(lang)
     }

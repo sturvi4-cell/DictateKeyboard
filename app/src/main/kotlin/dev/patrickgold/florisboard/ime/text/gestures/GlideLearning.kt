@@ -14,11 +14,10 @@ import android.content.Context
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.ime.core.Subtype
 import dev.patrickgold.florisboard.ime.dictionary.GlideLearningStore
-import dev.patrickgold.florisboard.ime.keyboard.KeyboardState
+import dev.patrickgold.florisboard.ime.editor.EditorContent
+import dev.patrickgold.florisboard.ime.nlp.LearningGate
 import dev.patrickgold.florisboard.ime.nlp.latin.DictFold
 import dev.patrickgold.florisboard.ime.nlp.latin.LatinLanguageProvider
-import dev.patrickgold.florisboard.ime.text.key.KeyVariation
-import dev.patrickgold.florisboard.keyboardManager
 import dev.patrickgold.florisboard.nlpManager
 import dev.patrickgold.florisboard.subtypeManager
 import kotlinx.coroutines.CoroutineScope
@@ -33,14 +32,12 @@ import kotlinx.coroutines.launch
  * key was pressed — in the order it happens, on the thread it happens on. [GlideCorrectionTracker] turns
  * that into verdicts, and the verdicts are written down here, off that thread.
  *
- * Nothing is watched, and so nothing is learned, where the learned words are not learned either: with
- * word learning switched off, in a private session, in a password field, and where the field has asked
- * for no suggestions.
+ * Nothing is watched where [LearningGate] says nothing may be remembered, and nothing is written
+ * without its permit.
  */
 class GlideLearning(context: Context) {
     private val appContext = context.applicationContext
     private val prefs by FlorisPreferenceStore
-    private val keyboardManager by context.keyboardManager()
     private val nlpManager by context.nlpManager()
     private val subtypeManager by context.subtypeManager()
 
@@ -70,12 +67,8 @@ class GlideLearning(context: Context) {
 
     private val lang: String get() = langOf(subtypeManager.activeSubtype)
 
-    /** The rule the learned words go by, asked at the moment something would be remembered. */
-    private fun mayLearn(): Boolean {
-        val state: KeyboardState = keyboardManager.activeState
-        return prefs.wordLearningIsOn && !state.isIncognitoMode && state.keyVariation != KeyVariation.PASSWORD &&
-            nlpManager.wordSuggestionsWanted()
-    }
+    /** Whether what is being written now may be remembered at all — [LearningGate]'s answer. */
+    private fun mayLearn(): Boolean = LearningGate.permitHere() != null
 
     /** A swipe is about to write [word] behind [textBefore]. */
     fun onGlideCommit(word: String, textBefore: CharSequence) {
@@ -112,16 +105,34 @@ class GlideLearning(context: Context) {
      * [typed]. The same statement as a swipe corrected, made about the keys instead.
      */
     fun onAutoCorrectionReverted(corrected: String, typed: String, textBefore: CharSequence) {
-        if (!mayLearn()) return
         noteConfusion(lang, wrong = corrected, intended = typed, anchor = GlideCorrectionTracker.anchorOf(textBefore))
     }
 
+    /**
+     * What has been learned, as it applies to a swipe behind [content]; null when there is nothing, or
+     * learning is off. The word still marked as composing is the one in front of the swipe — the swipe's
+     * own word is not in the text yet.
+     */
+    suspend fun personalFor(subtype: Subtype, content: EditorContent): GlidePersonal? {
+        if (!prefs.wordLearningIsOn) return null
+        val lang = langOf(subtype)
+        val data = GlideLearningStore.data(appContext, lang)
+        if (data.isEmpty) return null
+        val prev = previousWordOf(GlideCorrectionTracker.anchorOf(content.textBeforeSelection))
+        return data.forSwipe(DictFold.foldKey(lang, prev)) { DictFold.foldKey(lang, it) }
+    }
+
+    /**
+     * Writes a correction down, if [LearningGate] allows it: here, and these words. A word in front
+     * that may not be kept is left out rather than taking the correction with it.
+     */
     private fun noteConfusion(lang: String, wrong: String, intended: String, anchor: String) {
-        val wrongKey = DictFold.foldKey(lang, wrong.trim())
-        val intendedKey = DictFold.foldKey(lang, intended.trim())
-        val prev = DictFold.foldKey(lang, previousWordOf(anchor))
+        val permit = LearningGate.permit(LearningGate.Form.WORD, wrong, intended) ?: return
+        val wrongKey = storedKey(lang, wrong) ?: return
+        val intendedKey = storedKey(lang, intended) ?: return
+        val prev = storedKey(lang, previousWordOf(anchor)).orEmpty()
         scope.launch {
-            runCatching { GlideLearningStore.noteConfusion(appContext, lang, wrongKey, intendedKey, prev) }
+            runCatching { GlideLearningStore.noteConfusion(permit, appContext, lang, wrongKey, intendedKey, prev) }
         }
     }
 
@@ -129,5 +140,9 @@ class GlideLearning(context: Context) {
         /** The word [anchor] ends in, or "" when it ends in a mark or is empty. */
         internal fun previousWordOf(anchor: String): String =
             anchor.takeLastWhile { DictFold.isWordChar(it) || it == '\'' }
+
+        /** [word] as the swipe tables key it — folded — or null when [LearningGate] does not admit it as a word. */
+        internal fun storedKey(lang: String, word: String): String? =
+            LearningGate.normalize(LearningGate.Form.WORD, word)?.let { DictFold.foldKey(lang, it) }?.takeIf { it.isNotEmpty() }
     }
 }
