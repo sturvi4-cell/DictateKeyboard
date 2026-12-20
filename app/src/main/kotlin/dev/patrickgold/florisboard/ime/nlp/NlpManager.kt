@@ -39,6 +39,7 @@ import dev.patrickgold.florisboard.ime.nlp.han.HanShapeBasedLanguageProvider
 import dev.patrickgold.florisboard.ime.nlp.latin.LatinLanguageProvider
 import dev.patrickgold.florisboard.ime.nlp.math.Calculator
 import dev.patrickgold.florisboard.ime.nlp.math.MathSuggestionCandidate
+import dev.patrickgold.florisboard.ime.text.gestures.StatisticalGlideTypingClassifier
 import dev.patrickgold.florisboard.ime.text.key.KeyVariation
 import dev.patrickgold.florisboard.keyboardManager
 import dev.patrickgold.florisboard.lib.util.NetworkUtils
@@ -687,6 +688,10 @@ class NlpManager(context: Context) {
 
     fun getFrequencyForWord(subtype: Subtype, word: String): Double {
         return runBlocking { getSuggestionProvider(subtype).getFrequencyForWord(subtype, word) }
+    }
+
+    fun glideFollowCounts(subtype: Subtype, content: EditorContent): StatisticalGlideTypingClassifier.FollowCounts? {
+        return runBlocking { getSuggestionProvider(subtype).glideFollowCounts(subtype, content) }
     }
 
     /**

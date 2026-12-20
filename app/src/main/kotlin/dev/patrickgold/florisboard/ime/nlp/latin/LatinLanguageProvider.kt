@@ -34,6 +34,7 @@ import dev.patrickgold.florisboard.ime.nlp.SuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.SuggestionProvider
 import dev.patrickgold.florisboard.ime.nlp.WordOrigin
 import dev.patrickgold.florisboard.ime.nlp.WordSuggestionCandidate
+import dev.patrickgold.florisboard.ime.text.gestures.StatisticalGlideTypingClassifier
 import dev.patrickgold.florisboard.lib.devtools.flogDebug
 import dev.patrickgold.florisboard.lib.devtools.flogInfo
 import kotlinx.coroutines.CoroutineScope
@@ -594,8 +595,19 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
      * offered at all is a separate question and stays in [isAtPredictionPoint], so that widening this
      * walk can never quietly start predicting across the end of a sentence.
      */
-    private fun previousWordsOf(content: EditorContent, index: LowerIndex, n: Int): List<String> {
-        var before = content.textBeforeSelection.removeSuffix(content.composingText)
+    private fun previousWordsOf(
+        content: EditorContent,
+        index: LowerIndex,
+        n: Int,
+        composingIsPrevious: Boolean = false,
+    ): List<String> {
+        // A word being typed is not its own context. A swipe is different: the word it writes is not in
+        // the text yet, and what is still marked as composing is the word swiped before it.
+        var before = if (composingIsPrevious) {
+            content.textBeforeSelection
+        } else {
+            content.textBeforeSelection.removeSuffix(content.composingText)
+        }
         val out = ArrayList<String>(n)
         while (out.size < n) {
             before = before.trimEnd()
@@ -2366,6 +2378,42 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         val (locale, personal) = glideUserWords ?: return 0.0
         if (locale != subtype.primaryLocale.localeTag()) return 0.0
         return (personal[word] ?: 0) / 255.0
+    }
+
+    override suspend fun glideFollowCounts(
+        subtype: Subtype,
+        content: EditorContent,
+    ): StatisticalGlideTypingClassifier.FollowCounts? {
+        val lang = dictLangFor(subtype) ?: return null
+        val index = lowerIndexFor(subtype)
+        val previous = previousWordsOf(content, index, 2, composingIsPrevious = true)
+        if (previous.isEmpty()) return null
+        val bigrams = bigramsFor(subtype)
+        if (bigrams.isEmpty) return null
+        val trigrams = if (previous.size >= 2) trigramsFor(subtype) else NgramIndex.EMPTY
+        return GlideFollowCounts(lang, previous, index::fold, bigrams, trigrams)
+    }
+
+    /**
+     * The context tables read for a swipe: one lookup per candidate word and table. Equal to another for
+     * the same language and the same words before the cursor, so that the classifier can tell a new
+     * context from the one it already has.
+     */
+    private class GlideFollowCounts(
+        private val lang: String,
+        private val previous: List<String>,
+        private val fold: (String) -> String,
+        private val bigrams: NgramIndex,
+        private val trigrams: NgramIndex,
+    ) : StatisticalGlideTypingClassifier.FollowCounts {
+        private val one = previous.last() + " "
+        private val two = if (previous.size >= 2 && !trigrams.isEmpty) previous.joinToString(" ", postfix = " ") else null
+
+        override fun afterOne(word: String): Long = bigrams.countOf(one + fold(word))
+        override fun afterTwo(word: String): Long = if (two == null) 0 else trigrams.countOf(two + fold(word))
+
+        override fun equals(other: Any?) = other is GlideFollowCounts && other.lang == lang && other.previous == previous
+        override fun hashCode() = 31 * lang.hashCode() + previous.hashCode()
     }
 
     /**

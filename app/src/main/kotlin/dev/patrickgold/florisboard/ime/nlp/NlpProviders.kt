@@ -21,6 +21,7 @@ import dev.patrickgold.florisboard.ime.core.Subtype
 import dev.patrickgold.florisboard.ime.editor.EditorContent
 import dev.patrickgold.florisboard.ime.editor.EditorRange
 import dev.patrickgold.florisboard.ime.media.emoji.EmojiSuggestionType
+import dev.patrickgold.florisboard.ime.text.gestures.StatisticalGlideTypingClassifier
 
 /**
  * Base interface for any NLP provider implementation. NLP providers maintain their own internal state and only receive
@@ -196,6 +197,16 @@ interface SuggestionProvider : NlpProvider {
      *  exist, 0.0 should be returned.
      */
     suspend fun getFrequencyForWord(subtype: Subtype, word: String): Double
+
+    /**
+     * What the text before the cursor in [content] says about a word about to be swiped — how often each
+     * word follows the one or two words there — or null when it says nothing: no word before the cursor,
+     * or no context tables for the language.
+     */
+    suspend fun glideFollowCounts(
+        subtype: Subtype,
+        content: EditorContent,
+    ): StatisticalGlideTypingClassifier.FollowCounts? = null
 
     /**
      * When initializing composing text given a new context, the suggestion engine determines the composing range.
