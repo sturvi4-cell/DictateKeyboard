@@ -264,6 +264,26 @@ object GlideDictionaryManager {
     }
 
     /**
+     * Removes the files an earlier build downloaded for a language this build ships in its APK
+     * ([GlideDictionaryCatalog.PERSONAL_BUNDLED]). Nothing reads them any more, and nothing else would
+     * ever delete them: [deleteDownloaded] leaves a bundled language alone. Silent — the assets were
+     * already the ones in use, so no observer has anything to reload.
+     */
+    fun deleteSuperseded(context: Context, lang: String) {
+        val code = LatinLanguageProvider.normalizeLang(lang)
+        if (code !in GlideDictionaryCatalog.PERSONAL_BUNDLED) return
+        for (file in listOf(dictFile(context, code), bigramFile(context, code), trigramFile(context, code))) {
+            if (!file.exists()) continue
+            scope.launch {
+                runCatching {
+                    checksumFile(file).delete()
+                    file.delete()
+                }
+            }
+        }
+    }
+
+    /**
      * Downloads and installs [spec]. [onProgress] is invoked with `(downloadedBytes, totalBytes)` as the
      * download proceeds (throttle on the UI side). Suspends until done; throws on any failure (network,
      * HTTP, size/checksum mismatch) after cleaning up the staging file.

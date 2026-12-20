@@ -54,7 +54,7 @@ object BigramCatalog {
     const val REL = "https://github.com/DevEmperor/DictateKeyboard/releases/download/bigram-dicts-v1"
 
     /** Languages whose bigram file ships in the APK ([ime/dict/<lang>_bigrams.txt]) — never downloaded/deleted. */
-    val BUNDLED = setOf("en")
+    val BUNDLED = setOf("en") + GlideDictionaryCatalog.PERSONAL_BUNDLED
 
     val all: List<BigramDict> = listOf(
         BigramDict("af", "$REL/af_bigrams_150k.txt", 2224272, "9a1f2a3459617dfac8c68bcc96c568a4b674ccf2d9490dc1444fd85a094c6931"),
@@ -103,5 +103,7 @@ object BigramCatalog {
 
     private val byLang = all.associateBy { it.lang }
 
-    fun forLang(lang: String): BigramDict? = byLang[LatinLanguageProvider.normalizeLang(lang)]
+    /** Null for a bundled language too: there is nothing to fetch for it. */
+    fun forLang(lang: String): BigramDict? =
+        LatinLanguageProvider.normalizeLang(lang).takeIf { it !in BUNDLED }?.let { byLang[it] }
 }

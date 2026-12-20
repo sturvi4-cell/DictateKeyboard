@@ -103,3 +103,27 @@ tools/pinyin-dict/generate.py; see tools/pinyin-dict/ATTRIBUTION.md.
     P. Lison & J. Tiedemann (2016), "OpenSubtitles2016: Extracting Large Parallel
     Corpora from Movie and TV Subtitles", LREC 2016. Only aggregate word counts
     are used; no source text is redistributed.
+
+================================================================================
+Bundled Russian and Azerbaijani word lists and context tables
+================================================================================
+
+app/src/main/assets/ime/dict/{ru,az}.json and {ru,az}_{bigrams,trigrams}.txt,
+built by tools/dicts/; see tools/dicts/README.md. Aggregate word and word-sequence
+counts only; no source text is redistributed.
+
+    OPUS OpenSubtitles — https://opus.nlpl.eu/OpenSubtitles.php
+    (http://www.opensubtitles.org). P. Lison & J. Tiedemann (2016),
+    "OpenSubtitles2016: Extracting Large Parallel Corpora from Movie and TV
+    Subtitles", LREC 2016.
+
+    Leipzig Corpora Collection — https://wortschatz-leipzig.de, CC BY.
+    (C) Universität Leipzig / Sächsische Akademie der Wissenschaften / InfAI.
+    D. Goldhahn, T. Eckart & U. Quasthoff (2012), "Building Large Monolingual
+    Dictionaries at the Leipzig Corpora Collection: From 100 to 200 Languages",
+    LREC 2012. Packages rus_news_2024_1M, rus-ru_web-public_2019_1M,
+    aze_newscrawl_2013_1M, aze_wikipedia_2021_1M.
+
+    Russian Hunspell dictionary — Copyright (c) 1997-2008 Alexander I. Lebedev,
+    BSD-style licence (https://github.com/wooorm/dictionaries, ru). Used at build
+    time as a spelling and casing oracle; not redistributed.

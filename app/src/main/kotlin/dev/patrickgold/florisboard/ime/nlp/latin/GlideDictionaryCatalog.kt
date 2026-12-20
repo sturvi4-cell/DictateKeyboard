@@ -101,14 +101,26 @@ object GlideDictionaryCatalog {
         GlideDict("vi", "Vietnamese · Tiếng Việt", "$REL/vi.json", 202701, "3f1669574875da6491db36f6fe291d31827de4de95e0b4658be271b82db57c07"),
     )
 
+    /**
+     * Languages whose word list **and both context tables** ship inside this build's APK, built by
+     * `tools/dicts/` rather than fetched from the release above: Russian, at 300,000 word forms where the
+     * downloadable list has 82,188, and Azerbaijani, which has no downloadable list at all.
+     *
+     * A language named here is never downloaded — [forLang] and the two context catalogs answer null for
+     * it — and its assets are read ahead of anything an earlier build left in `filesDir`
+     * ([LatinLanguageProvider]). The Russian line stays in [all] so that merging the upstream catalog
+     * never conflicts with this.
+     */
+    val PERSONAL_BUNDLED = setOf("ru", "az")
+
     /** Languages whose dictionary ships inside the APK (ime/dict/<lang>.json) and needs no download. */
-    val BUNDLED = setOf("en", "de")
+    val BUNDLED = setOf("en", "de") + PERSONAL_BUNDLED
 
     fun forLang(lang: String): GlideDict? =
-        all.firstOrNull { it.lang.equals(lang, ignoreCase = true) }
+        all.firstOrNull { it.lang.equals(lang, ignoreCase = true) }?.takeIf { it.lang !in PERSONAL_BUNDLED }
 
     /** Language codes that have a downloadable dictionary (excludes the bundled ones). */
-    val downloadableLangs: Set<String> = all.map { it.lang.lowercase() }.toSet()
+    val downloadableLangs: Set<String> = all.map { it.lang.lowercase() }.toSet() - PERSONAL_BUNDLED
 
     /** Whether glide typing has a dictionary (bundled or downloadable) for [lang]. */
     fun isSupported(lang: String): Boolean = lang in BUNDLED || forLang(lang) != null

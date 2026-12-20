@@ -446,13 +446,22 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
     private fun maybeDownloadDict(subtype: Subtype) {
         val lang = normalizeLang(subtype.primaryLocale.language)
         if (lang.isBlank()) return
+        if (lang in GlideDictionaryCatalog.PERSONAL_BUNDLED) {
+            // Nothing to fetch; what an earlier build fetched is dead weight now.
+            GlideDictionaryManager.deleteSuperseded(appContext, lang)
+            return
+        }
         GlideDictionaryManager.ensureDownloaded(appContext, lang, dictBundled = lang in bundledDictLangs)
     }
 
-    /** Raw JSON for [lang]: a downloaded dictionary takes precedence over the bundled asset. */
+    /**
+     * Raw JSON for [lang]: a downloaded dictionary takes precedence over the bundled asset — except for
+     * the languages this build ships whole ([GlideDictionaryCatalog.PERSONAL_BUNDLED]), where a file an
+     * earlier build downloaded is the smaller, older list and must not shadow the asset.
+     */
     private fun readDict(lang: String): String {
         val downloaded = GlideDictionaryManager.dictFile(appContext, lang)
-        return if (downloaded.isFile && downloaded.length() > 0) {
+        return if (lang !in GlideDictionaryCatalog.PERSONAL_BUNDLED && downloaded.isFile && downloaded.length() > 0) {
             downloaded.readText()
         } else {
             appContext.assets.readText("ime/dict/$lang.json")
@@ -554,7 +563,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
      * English bundles one, and only for bigrams.
      */
     private fun tableText(lang: String, kind: String, downloaded: java.io.File): String? = runCatching {
-        if (downloaded.isFile && downloaded.length() > 0) {
+        if (lang !in GlideDictionaryCatalog.PERSONAL_BUNDLED && downloaded.isFile && downloaded.length() > 0) {
             downloaded.readText()
         } else {
             appContext.assets.readText("ime/dict/${lang}_$kind.txt")

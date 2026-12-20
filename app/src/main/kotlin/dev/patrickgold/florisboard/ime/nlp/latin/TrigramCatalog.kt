@@ -57,7 +57,7 @@ object TrigramCatalog {
      * gets the finished engine rather than a version of it that improves later. It costs 1.8 MB of
      * download size once, against 1.8 MB fetched by nearly every user anyway.
      */
-    val BUNDLED = setOf("en")
+    val BUNDLED = setOf("en") + GlideDictionaryCatalog.PERSONAL_BUNDLED
 
     /**
      * Every downloadable language; English is absent because it is bundled, see [BUNDLED]. A language
@@ -116,5 +116,7 @@ object TrigramCatalog {
 
     private val byLang = all.associateBy { it.lang }
 
-    fun forLang(lang: String): TrigramDict? = byLang[LatinLanguageProvider.normalizeLang(lang)]
+    /** Null for a bundled language too: there is nothing to fetch for it. */
+    fun forLang(lang: String): TrigramDict? =
+        LatinLanguageProvider.normalizeLang(lang).takeIf { it !in BUNDLED }?.let { byLang[it] }
 }
