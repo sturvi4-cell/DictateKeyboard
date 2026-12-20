@@ -666,9 +666,19 @@ class NlpManager(context: Context) {
         (getSuggestionProvider(subtype) as? LearningProvider)?.onPersonalVocabularyChanged()
     }
 
-    /** Records that [word] followed [previousWord], for the personal half of next-word prediction. */
-    fun learnWordPair(previousWord: String, word: String) {
-        val permit = LearningGate.permit(LearningGate.Form.WORD, previousWord, word) ?: return
+    /**
+     * Records that [word] followed [previousWord], for the personal half of next-word prediction and of
+     * a swipe's context.
+     *
+     * @param takenWhenWritten [LearningGate]'s permit from the moment the word was written, for a pair
+     *  that is only known to stand later (a swipe that was kept); null to ask about here and now.
+     */
+    fun learnWordPair(previousWord: String, word: String, takenWhenWritten: LearningGate.Permit? = null) {
+        val permit = if (takenWhenWritten != null) {
+            takenWhenWritten.takeIf { LearningGate.admits(LearningGate.Form.WORD, previousWord, word) }
+        } else {
+            LearningGate.permit(LearningGate.Form.WORD, previousWord, word)
+        } ?: return
         val subtype = subtypeManager.activeSubtype
         scope.launch {
             (getSuggestionProvider(subtype) as? LearningProvider)?.learnWordPair(permit, subtype, previousWord, word)

@@ -191,7 +191,15 @@ object LearnedWordsStore {
     /** Records that [word] followed [prev] (both folded by the caller for [prev]). */
     suspend fun noteBigram(permit: LearningGate.Permit, context: Context, prev: String, word: String, lang: String) {
         db(context).dao().noteBigram(prev, word, lang, nowSeconds())
-        invalidate(lang)
+        // A pair is learned at every word that is swiped, so the pairs in memory are brought up to date
+        // rather than dropped and read again — a new map, because readers tell a change by the instance.
+        // The words are untouched by this and keep their snapshot.
+        bigramCache.withLock { cache ->
+            cache[lang]?.let { pairs ->
+                val key = "$prev $word"
+                cache[lang] = HashMap(pairs).apply { put(key, (pairs[key] ?: 0) + 1) }
+            }
+        }
     }
 
     /** Marks [id] as living in the personal dictionary from now on (or no longer). */

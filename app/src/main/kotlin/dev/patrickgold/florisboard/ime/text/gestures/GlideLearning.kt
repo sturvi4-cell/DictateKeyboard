@@ -52,6 +52,10 @@ class GlideLearning(context: Context) {
     private val sink = object : GlideCorrectionTracker.Sink<Swipe> {
         override fun onKept(glide: GlideCorrectionTracker.Glide<Swipe>) {
             noteUsed(glide.payload.permit, glide.lang, glide.word)
+            // …and the pair it makes with the word in front, as a word typed or picked there would. That
+            // pair is learned nowhere else: a swipe is neither.
+            val previous = previousWordOf(glide.anchor)
+            if (previous.isNotEmpty()) nlpManager.learnWordPair(previous, glide.word, glide.payload.permit)
         }
 
         override fun onCorrected(

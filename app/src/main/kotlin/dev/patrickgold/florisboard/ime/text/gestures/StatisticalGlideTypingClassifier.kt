@@ -56,6 +56,9 @@ class StatisticalGlideTypingClassifier internal constructor(
     interface FollowCounts {
         fun afterOne(word: String): Long
         fun afterTwo(word: String): Long
+
+        /** Times this user wrote [word] right after the last word there — the pairs the keyboard learned. */
+        fun learnedAfterOne(word: String): Int = 0
     }
 
     @Volatile
@@ -290,6 +293,8 @@ class StatisticalGlideTypingClassifier internal constructor(
         val afterTwo: Long = 0,
         /** Times this user wrote the word and kept it, decayed ([GlidePersonal.usage]). */
         val usage: Float = 0f,
+        /** Times this user wrote the word after the one in front ([FollowCounts.learnedAfterOne]). */
+        val followed: Int = 0,
     ) {
         /**
          * How sure it is that the user means this word when the swipe also fits another one they have
@@ -321,6 +326,7 @@ class StatisticalGlideTypingClassifier internal constructor(
         val natsPerStep: Float = 11f / 127f,
         val correctionWeight: Float = CORRECTION_NATS,
         val usageWeight: Float = USAGE_WEIGHT,
+        val learnedPairWeight: Float = LEARNED_PAIR_WEIGHT,
     ) {
         /** Everything known about [match], as one number to rank by. */
         fun score(match: Match): Float = logMatch(match) + logPrior(match) + logCorrected(match)
@@ -360,7 +366,8 @@ class StatisticalGlideTypingClassifier internal constructor(
             val unigram = exp((match.frequency - 128f) * natsPerStep)
             return priorWeight * ln(
                 unigram + pairWeight * match.afterOne + tripleWeight * match.afterTwo +
-                    usageWeight * match.usage.coerceAtMost(USAGE_CAP)
+                    usageWeight * match.usage.coerceAtMost(USAGE_CAP) +
+                    learnedPairWeight * match.followed.coerceAtMost(LEARNED_PAIR_CAP)
             )
         }
 
@@ -369,12 +376,25 @@ class StatisticalGlideTypingClassifier internal constructor(
              * What one use of a word by this user is worth, in the units of [logPrior]: that many times
              * the frequency of the 82,000th word. Added to the word's frequency like a sighting in
              * context is, so it lifts a rare word the user writes often — a name, a term of their trade
-             * — by a good part of a nat, and a common word, which needs no help, by next to nothing.
+             * — and a common word, which needs no help, by next to nothing. With [USAGE_CAP] the most it
+             * can do is put the rarest word in the dictionary where a fairly common one stands (1.3 nat);
+             * for a word of middling frequency it is a few tenths.
              */
             const val USAGE_WEIGHT = 30f
 
             /** Uses beyond this count for no more: the bonus is bounded however often a word is written. */
             const val USAGE_CAP = 40f
+
+            /**
+             * What one time the user wrote this word after the word in front is worth, in the same
+             * units. The context tables count a pair over a whole corpus and get [pairWeight] a
+             * sighting; one person's own sentence is far stronger evidence about that person, and far
+             * scarcer, so it is weighed as several of those.
+             */
+            const val LEARNED_PAIR_WEIGHT = 1500f
+
+            /** Sightings of a learned pair beyond this count for no more. */
+            const val LEARNED_PAIR_CAP = 12
 
             /** The most a learned correction may add to a word's score; see [logCorrected]. */
             const val CORRECTION_NATS = 0.8f
@@ -455,6 +475,7 @@ class StatisticalGlideTypingClassifier internal constructor(
                 afterOne = follow?.afterOne(word) ?: 0,
                 afterTwo = follow?.afterTwo(word) ?: 0,
                 usage = personal?.usage(word) ?: 0f,
+                followed = follow?.learnedAfterOne(word) ?: 0,
             ))
         }
         personal?.takeIf { it.hasCorrections }?.let { markCorrected(matches, it) }

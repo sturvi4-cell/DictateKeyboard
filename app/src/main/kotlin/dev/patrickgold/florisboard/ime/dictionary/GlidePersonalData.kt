@@ -77,11 +77,16 @@ class GlidePersonalData internal constructor(
          */
         override fun keyOf(word: String): String {
             if (caseOnly && word.none { it.isUpperCase() }) return word
-            return fold(word)
+            return fold(word).let { if (it == word) word else it }
         }
 
-        override fun usage(word: String): Float =
-            if (data.usage.isEmpty()) 0f else data.usage[keyOf(word)] ?: 0f
+        override fun usage(word: String): Float {
+            if (data.usage.isEmpty()) return 0f
+            // The word as it stands first: it nearly always is its own key, and then nothing is scanned.
+            if (caseOnly) data.usage[word]?.let { return it }
+            val key = keyOf(word)
+            return if (key === word) 0f else data.usage[key] ?: 0f
+        }
 
         override fun equals(other: Any?) = other is Swipe && other.data === data && other.prev == prev
         override fun hashCode() = 31 * System.identityHashCode(data) + prev.hashCode()

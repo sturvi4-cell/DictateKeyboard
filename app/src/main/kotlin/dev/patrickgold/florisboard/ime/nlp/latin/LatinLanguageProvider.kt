@@ -2392,9 +2392,15 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         val previous = previousWordsOf(content, index, 2, composingIsPrevious = true)
         if (previous.isEmpty()) return null
         val bigrams = bigramsFor(subtype)
-        if (bigrams.isEmpty) return null
+        // The pairs learned from this user, beside the tables everybody gets.
+        val learned = if (prefs.wordLearningIsOn) {
+            runCatching { LearnedWordsStore.bigrams(appContext, lang) }.getOrNull().orEmpty()
+        } else {
+            emptyMap()
+        }
+        if (bigrams.isEmpty && learned.isEmpty()) return null
         val trigrams = if (previous.size >= 2) trigramsFor(subtype) else NgramIndex.EMPTY
-        return GlideFollowCounts(lang, previous, index::fold, bigrams, trigrams)
+        return GlideFollowCounts(lang, previous, index::fold, bigrams, trigrams, learned)
     }
 
     /**
@@ -2408,14 +2414,30 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         private val fold: (String) -> String,
         private val bigrams: NgramIndex,
         private val trigrams: NgramIndex,
+        /** `"prev word" → count`, as [LearnedWordsStore.bigrams] keeps it; replaced whole when a pair is learned. */
+        private val learned: Map<String, Int>,
     ) : StatisticalGlideTypingClassifier.FollowCounts {
         private val one = previous.last() + " "
+
+        /** The learned pairs that begin with the word in front, by their second word. Read once a swipe. */
+        private val learnedAfter: Map<String, Int> by lazy {
+            if (learned.isEmpty()) return@lazy emptyMap()
+            val found = HashMap<String, Int>()
+            for ((pair, count) in learned) {
+                if (pair.startsWith(one)) found.merge(fold(pair.substring(one.length)), count, Int::plus)
+            }
+            found
+        }
+
+        override fun learnedAfterOne(word: String): Int =
+            if (learnedAfter.isEmpty()) 0 else learnedAfter[fold(word)] ?: 0
         private val two = if (previous.size >= 2 && !trigrams.isEmpty) previous.joinToString(" ", postfix = " ") else null
 
         override fun afterOne(word: String): Long = bigrams.countOf(one + fold(word))
         override fun afterTwo(word: String): Long = if (two == null) 0 else trigrams.countOf(two + fold(word))
 
-        override fun equals(other: Any?) = other is GlideFollowCounts && other.lang == lang && other.previous == previous
+        override fun equals(other: Any?) = other is GlideFollowCounts && other.lang == lang &&
+            other.previous == previous && other.learned === learned
         override fun hashCode() = 31 * lang.hashCode() + previous.hashCode()
     }
 
