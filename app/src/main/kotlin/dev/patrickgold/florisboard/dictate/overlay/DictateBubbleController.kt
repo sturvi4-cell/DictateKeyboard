@@ -872,6 +872,7 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
             windowManager.addView(v, lp)
             undoAdded = true
             positionUndo()
+            if (backspaceAdded) positionBackspace()
         }
     }
 
@@ -882,6 +883,7 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
             runCatching { windowManager.removeView(v) }
         }
         undoAdded = false
+        if (backspaceAdded) positionBackspace()
     }
 
     private fun createUndoView(): View {
@@ -924,11 +926,11 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
         val bubble = rootView ?: return
         val uw = undoSize
         val gap = sideButtonGap
-        ulp.y = (blp.y + (bubble.height - uw) / 2).coerceIn(0, (screenHeight() - uw).coerceAtLeast(0))
+        ulp.y = editStackY(blp.y, bubble.height, uw, row = if (backspaceAdded) 1 else 0, rows = if (backspaceAdded) 2 else 1)
         // Same inward side as the cancel button so it sits beside the bubble and follows drags, and
         // measured to the visible shape the same way so the two never sit at different distances.
         ulp.x = BubbleSideButton.slotX(
-            slot = if (backspaceAdded) 1 else 0, sideIsRight = sideIsRight, bubbleLeft = leftX(), bubbleWidth = bubble.width,
+            slot = 0, sideIsRight = sideIsRight, bubbleLeft = leftX(), bubbleWidth = bubble.width,
             inset = skin?.visualInset ?: 0, gap = gap, size = uw, screenWidth = screenWidth(),
         )
         if (undoAdded) runCatching { windowManager.updateViewLayout(undo, ulp) }
@@ -971,7 +973,7 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
      * for the very field — so never in a password field, where it comes up.
      */
     private fun editButtonsWanted(state: DictateController.UiState, shown: Boolean): Boolean =
-        shown && !BubbleVisibility.pinsBubble(state) && VoiceOnlyMode.holdingBack.value &&
+        shown && !dimmed && !BubbleVisibility.pinsBubble(state) && VoiceOnlyMode.holdingBack.value &&
             DictateAccessibilityService.editableFocused.value && prefs.dictate.floatingButtonEditButtons.get()
 
     /**
@@ -990,7 +992,7 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
         val lp = backspaceParams ?: createUndoParams().also { backspaceParams = it }
         runCatching {
             service.noteOwnWindowChange()
-            v.alpha = if (dimmed) DIMMED_SIDE_ALPHA else 1f
+            v.alpha = 1f
             windowManager.addView(v, lp)
             backspaceAdded = true
             positionBackspace()
@@ -1089,12 +1091,23 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
         val bubble = rootView ?: return
         val size = backspaceSize
         val bubbleHeight = bubble.height.takeIf { it > 0 } ?: skin?.shapeHeight ?: size
-        lp.y = (blp.y + (bubbleHeight - size) / 2).coerceIn(0, (screenHeight() - size).coerceAtLeast(0))
+        lp.y = editStackY(blp.y, bubbleHeight, size, row = 0, rows = if (undoAdded) 2 else 1)
         lp.x = BubbleSideButton.slotX(
             slot = 0, sideIsRight = sideIsRight, bubbleLeft = leftX(), bubbleWidth = bubble.width,
             inset = skin?.visualInset ?: 0, gap = sideButtonGap, size = size, screenWidth = screenWidth(),
         )
         if (backspaceAdded) runCatching { windowManager.updateViewLayout(v, lp) }
+    }
+
+    /**
+     * Personal fork: the edit buttons stand one under another in the column beside the bubble, the stack
+     * centred on the bubble — backspace on top, undo under it.
+     */
+    private fun editStackY(bubbleY: Int, bubbleHeight: Int, size: Int, row: Int, rows: Int): Int {
+        val gap = sdp(EDIT_STACK_GAP_SDP)
+        val stack = rows * size + (rows - 1) * gap
+        val top = bubbleY + (bubbleHeight - stack) / 2 + row * (size + gap)
+        return top.coerceIn(0, (screenHeight() - size).coerceAtLeast(0))
     }
 
     // --- Long-press rewording menu ---------------------------------------------------------------
@@ -2153,9 +2166,8 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
             .scaleY(if (dim) 0.5f else 1f)
             .setDuration(200)
             .start()
-        // The backspace stays within reach, since waking the bubble by tapping it starts a dictation, but
-        // fades with it; touching it wakes both.
-        backspaceView?.animate()?.alpha(if (dim) DIMMED_SIDE_ALPHA else 1f)?.setDuration(200)?.start()
+        // The edit buttons go away with the bubble while it is dimmed, and come back when it wakes.
+        manageBackspace(DictateController.state.value, added)
         // Keep the undo button in step with the bubble: hide it while dimmed, restore it on wake.
         if (dim) hideUndo() else manageUndo(DictateController.state.value, added)
     }
@@ -3450,7 +3462,7 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
         private const val AUTO_DIM_DELAY_MS = 3500L
 
         /** How see-through the backspace is beside a bubble that has dimmed to a dot. */
-        private const val DIMMED_SIDE_ALPHA = 0.45f
+        private const val EDIT_STACK_GAP_SDP = 8
 
         /** A held backspace: when it starts repeating, its first and its shortest interval, and the pace. */
         private const val BACKSPACE_REPEAT_START_MS = 400L
