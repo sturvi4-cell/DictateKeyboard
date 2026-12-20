@@ -319,8 +319,8 @@ internal object LearnedRefold {
 }
 
 @Database(
-    entities = [LearnedWordEntry::class, LearnedBigramEntry::class, GlideConfusionEntry::class],
-    version = 3,
+    entities = [LearnedWordEntry::class, LearnedBigramEntry::class, GlideConfusionEntry::class, WordUsageEntry::class],
+    version = 4,
     exportSchema = true,
 )
 abstract class LearnedWordsDatabase : RoomDatabase() {
@@ -396,9 +396,24 @@ abstract class LearnedWordsDatabase : RoomDatabase() {
             }
         }
 
+        /** v3 → v4: how often the dictionary's words are used ([WordUsageEntry]). */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `$WORD_USAGE_TABLE` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `lang` TEXT NOT NULL, " +
+                        "`key` TEXT NOT NULL, `count` INTEGER NOT NULL, `lastUsed` INTEGER NOT NULL)",
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_${WORD_USAGE_TABLE}_lang_key` " +
+                        "ON `$WORD_USAGE_TABLE` (`lang`, `key`)",
+                )
+            }
+        }
+
         fun new(context: Context): LearnedWordsDatabase =
             Room.databaseBuilder(context, LearnedWordsDatabase::class.java, DB_FILE_NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 // Only reachable if no migration path exists at all. Losing a learned vocabulary is bad;
                 // an input method that crash-loops on open is worse, and the user could not even switch
                 // keyboards to fix it. Same trade as the dictation history.

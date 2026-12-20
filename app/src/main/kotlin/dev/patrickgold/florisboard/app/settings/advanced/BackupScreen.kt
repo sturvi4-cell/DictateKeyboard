@@ -123,6 +123,7 @@ object Backup {
     const val LEARNED_WORDS_JSON_NAME = "learned_words.json"
     const val LEARNED_BIGRAMS_JSON_NAME = "learned_bigrams.json"
     const val GLIDE_CONFUSIONS_JSON_NAME = "glide_confusions.json"
+    const val WORD_USAGE_JSON_NAME = "word_usage.json"
     const val DICTIONARY_DIR = "dictionary"
     // The user's own symbol pages (issue #342). A setting, so it travels with the preferences, but a file of
     // its own beside them, as on the device; an archive without it is one whose every key was the default.
@@ -325,6 +326,9 @@ fun BackupScreen() = FlorisScreen {
                 runCatching { GlideLearningStore.exportConfusions(context) }.getOrNull()
                     ?.takeIf { it.isNotEmpty() }
                     ?.let { dir.subFile(Backup.GLIDE_CONFUSIONS_JSON_NAME).writeJson(it) }
+                runCatching { GlideLearningStore.exportUsage(context) }.getOrNull()
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.let { dir.subFile(Backup.WORD_USAGE_JSON_NAME).writeJson(it) }
             }
         }
         val workspaceFilesDir = workspace.inputDir.subDir("files")

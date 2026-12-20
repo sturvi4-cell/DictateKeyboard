@@ -12,6 +12,7 @@ package dev.patrickgold.florisboard.ime.dictionary
 
 import dev.patrickgold.florisboard.ime.nlp.latin.WordLearningGate
 import dev.patrickgold.florisboard.ime.text.gestures.GlidePersonal
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * One language's swipe learning as the classifier reads it: built once from the stored rows, with the
@@ -23,10 +24,17 @@ import dev.patrickgold.florisboard.ime.text.gestures.GlidePersonal
 class GlidePersonalData internal constructor(
     /** `wrong` → the words it was corrected into, each with its decayed count per word in front. */
     private val corrections: Map<String, List<Correction>>,
+    /** Word → its decayed count of uses. Counted up in place as the user writes ([used]). */
+    private val usage: ConcurrentHashMap<String, Float>,
 ) {
     internal class Correction(val intended: String, val total: Float, val afterPrev: Map<String, Float>)
 
-    val isEmpty: Boolean get() = corrections.isEmpty()
+    val isEmpty: Boolean get() = corrections.isEmpty() && usage.isEmpty()
+
+    /** One more use of [key], counted here without reading the rows again. */
+    internal fun used(key: String) {
+        usage.merge(key, 1f) { old, one -> old + one }
+    }
 
     /** The hashes of the words corrected away from, sorted. */
     private val correctedHashes: IntArray = corrections.keys.map { it.hashCode() }.sorted().toIntArray()
@@ -72,15 +80,21 @@ class GlidePersonalData internal constructor(
             return fold(word)
         }
 
+        override fun usage(word: String): Float =
+            if (data.usage.isEmpty()) 0f else data.usage[keyOf(word)] ?: 0f
+
         override fun equals(other: Any?) = other is Swipe && other.data === data && other.prev == prev
         override fun hashCode() = 31 * System.identityHashCode(data) + prev.hashCode()
     }
 
     companion object {
-        val EMPTY = GlidePersonalData(emptyMap())
-
-        internal fun of(confusions: List<GlideConfusionEntry>, now: Long): GlidePersonalData {
-            if (confusions.isEmpty()) return EMPTY
+        internal fun of(
+            confusions: List<GlideConfusionEntry>,
+            usage: List<WordUsageEntry>,
+            now: Long,
+        ): GlidePersonalData {
+            val used = ConcurrentHashMap<String, Float>(usage.size * 2 + 16)
+            for (row in usage) used[row.key] = WordLearningGate.decayedScore(row.count, row.lastUsed, now).toFloat()
             val corrections = HashMap<String, List<Correction>>()
             for ((wrong, rows) in confusions.groupBy { it.wrong }) {
                 corrections[wrong] = rows.groupBy { it.intended }.map { (intended, same) ->
@@ -94,7 +108,7 @@ class GlidePersonalData internal constructor(
                     Correction(intended, total, afterPrev)
                 }
             }
-            return GlidePersonalData(corrections)
+            return GlidePersonalData(corrections, used)
         }
     }
 }

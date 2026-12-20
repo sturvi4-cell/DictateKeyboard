@@ -12,7 +12,7 @@ package dev.patrickgold.florisboard.ime.text.gestures
 
 import dev.patrickgold.florisboard.ime.dictionary.GlideConfusionEntry
 import dev.patrickgold.florisboard.ime.dictionary.GlidePersonalData
-import dev.patrickgold.florisboard.ime.nlp.LearningGate
+import dev.patrickgold.florisboard.ime.dictionary.WordUsageEntry
 import dev.patrickgold.florisboard.ime.nlp.latin.DictFold
 import dev.patrickgold.florisboard.ime.nlp.latin.EvalKeyboard
 import dev.patrickgold.florisboard.ime.text.gestures.GlideCorrectionTracker.Correction
@@ -63,6 +63,19 @@ class GlideLearningEvalTest {
         const val FLOOR_SLACK = 2
     }
 
+    private class Step(val name: String, val learned: Boolean, val model: StatisticalGlideTypingClassifier.Model?)
+
+    private fun model(correction: Float, usage: Float) = StatisticalGlideTypingClassifier.Model(
+        priorWeight = 0.07f, pairWeight = 300f, tripleWeight = 900f, correctionWeight = correction, usageWeight = usage,
+    )
+
+    /** What is learned, switched on one part after another; the last is what ships. */
+    private val steps = listOf(
+        Step("before", learned = false, model = null),
+        Step("+corrections", learned = true, model = model(StatisticalGlideTypingClassifier.Model.CORRECTION_NATS, 0f)),
+        Step("+usage", learned = true, model = null),
+    )
+
     private val langs = listOf(
         Lang("ru", "jcuken_russian", "ru"),
         Lang("az", "azerbaijani", "tr"),
@@ -71,10 +84,11 @@ class GlideLearningEvalTest {
     /** What one simulated user's keyboard has stored — the rows, as the database would hold them. */
     private class Memory(val lang: String) {
         val confusions = LinkedHashMap<List<String>, GlideConfusionEntry>()
+        val usage = HashMap<String, Int>()
         private var built: GlidePersonalData? = null
 
         fun fold(word: String) = DictFold.foldKey(lang, word)
-        private fun key(word: String) = LearningGate.normalize(LearningGate.Form.WORD, word)?.let(::fold)
+        private fun key(word: String) = GlideLearning.storedKey(lang, word)
 
         fun confusion(wrong: String, intended: String, anchor: String) {
             val w = key(wrong) ?: return
@@ -87,8 +101,17 @@ class GlideLearningEvalTest {
             built = null
         }
 
-        fun data(): GlidePersonalData =
-            built ?: GlidePersonalData.of(confusions.values.toList(), NOW).also { built = it }
+        fun used(word: String) {
+            val k = key(word) ?: return
+            usage.merge(k, 1, Int::plus)
+            built?.used(k)
+        }
+
+        fun data(): GlidePersonalData = built ?: GlidePersonalData.of(
+            confusions.values.toList(),
+            usage.map { (key, count) -> WordUsageEntry(lang = lang, key = key, count = count, lastUsed = NOW) },
+            NOW,
+        ).also { built = it }
 
         fun personal(previous: List<String>): GlidePersonal? = data().takeIf { !it.isEmpty }
             ?.forSwipe(previous.lastOrNull()?.let(::fold).orEmpty(), !DictFold.hasNonTrivialFold(lang), ::fold)
@@ -126,14 +149,19 @@ class GlideLearningEvalTest {
 
         private val same: (String) -> String = { memory.fold(it).replace('ё', 'е') }
 
-        fun swipe(sample: GlideStand.Sample, rng: Random, learned: Boolean): List<String> {
+        fun swipe(
+            sample: GlideStand.Sample,
+            rng: Random,
+            learned: Boolean,
+            model: StatisticalGlideTypingClassifier.Model? = null,
+        ): List<String> {
             val points = GlideStand.humanTrace(board, sample.word, rng, AIM)
             glide.clear()
             for (point in points) glide.addGesturePoint(point)
             glide.setContext(tables.after(sample.previous))
             glide.setPersonal(if (learned) memory.personal(sample.previous) else null)
             val started = System.nanoTime()
-            val result = glide.getSuggestions(8, true).map { it }
+            val result = if (model == null) glide.getSuggestions(8, true) else glide.rank(glide.matchCandidates(), 8, model)
             nanos += System.nanoTime() - started
             swipes++
             glide.clear()
@@ -144,10 +172,12 @@ class GlideLearningEvalTest {
 
         private val tracker = GlideCorrectionTracker(
             sink = object : GlideCorrectionTracker.Sink<Unit> {
-                override fun onKept(glide: Glide<Unit>) = Unit
+                // What [GlideLearning] writes down at each verdict.
+                override fun onKept(glide: Glide<Unit>) = memory.used(glide.word)
                 override fun onDeleted(glide: Glide<Unit>) = Unit
                 override fun onCorrected(glide: Glide<Unit>, intended: String, how: Correction, second: Glide<Unit>?) {
                     memory.confusion(glide.word, intended, glide.anchor)
+                    if (how == Correction.PICKED) memory.used(intended)
                 }
             },
             fold = DictFold::foldKey,
@@ -183,7 +213,7 @@ class GlideLearningEvalTest {
     @Test
     fun measureWhatIsLearnedFromOneUsersSwipes() {
         println("\n=== glide typing · word committed (top-1), before and after a user's history ===")
-        println("lang  text       history   learned    all words          corrected into     corrected away from  ms/swipe")
+        println("lang  text       learned          stored     all words          corrected into     corrected away from  ms/swipe")
         for (lang in langs) {
             if (GlideStand.repoFile("app/src/main/assets/ime/dict/${lang.code}.json") == null) continue
             val user = User(lang)
@@ -204,32 +234,34 @@ class GlideLearningEvalTest {
 
             val into = user.memory.confusions.values.map { it.intended }.toSet()
             val awayFrom = user.memory.confusions.values.map { it.wrong }.toSet()
+            val learnedRows = user.memory.confusions.size + user.memory.usage.size
             // Two stretches after the history: text the user has not written before, and the text of the
             // history once more — what somebody writes every day, with a finger that never moves twice
             // the same way.
             for ((name, text) in listOf("new text" to test, "same again" to history)) {
-                val before = List(3) { Score() }
-                val after = List(3) { Score() }
-                for ((learned, scores) in listOf(false to before, true to after)) {
+                val results = steps.map { step ->
+                    val scores = List(3) { Score() }
                     user.nanos = 0
                     user.swipes = 0
                     val rng = Random(SEED + 2)
                     repeat(TEST_PASSES) {
                         for (sample in text) {
-                            val hit = user.hit(user.swipe(sample, rng, learned), sample)
+                            val hit = user.hit(user.swipe(sample, rng, step.learned, step.model), sample)
                             val key = user.memory.fold(sample.word)
                             scores[0].add(hit)
                             if (key in into) scores[1].add(hit)
                             if (key in awayFrom) scores[2].add(hit)
                         }
                     }
-                    println("%-5s %-10s %-7s %4d rows   %s   %s   %s   %6.2f".format(
-                        lang.code, name, if (learned) "after" else "before",
-                        if (learned) user.memory.confusions.size else 0,
+                    println("%-5s %-10s %-13s %5d rows   %s   %s   %s   %6.2f".format(
+                        lang.code, name, step.name, if (step.learned) learnedRows else 0,
                         scores[0], scores[1], scores[2], user.nanos / 1e6 / maxOf(user.swipes, 1),
                     ))
+                    scores
                 }
                 // Floors, not targets: what was learned must not cost more than it gives.
+                val before = results.first()
+                val after = results.last()
                 assertTrue(after[0].top1 >= before[0].top1 - FLOOR_SLACK, "${lang.code} $name: $before -> $after")
             }
         }

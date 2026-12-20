@@ -25,7 +25,7 @@ class GlidePersonalDataTest {
         GlideConfusionEntry(lang = "ru", wrong = wrong, intended = intended, prev = prev, count = count, lastUsed = now - daysAgo * day)
 
     private fun strength(rows: List<GlideConfusionEntry>, prev: String, word: String = "был"): Float =
-        GlidePersonalData.of(rows, now).forSwipe(prev, caseOnly = true) { it.lowercase() }
+        GlidePersonalData.of(rows, emptyList(), now).forSwipe(prev, caseOnly = true) { it.lowercase() }
             .correctionsOf(word).singleOrNull()?.strength ?: 0f
 
     @Test
@@ -57,20 +57,39 @@ class GlidePersonalDataTest {
 
     @Test
     fun `rows are found whatever the case of the candidate, and only for the word corrected away from`() {
-        val data = GlidePersonalData.of(listOf(row("был", "было", "", 2)), now)
+        val data = GlidePersonalData.of(listOf(row("был", "было", "", 2)), emptyList(), now)
         val swipe = data.forSwipe("", caseOnly = true) { it.lowercase() }
         assertEquals("было", swipe.correctionsOf("Был").single().intended)
         assertTrue(swipe.correctionsOf("было").isEmpty())
         assertTrue(swipe.hasCorrections)
-        assertTrue(GlidePersonalData.EMPTY.isEmpty)
+        assertTrue(GlidePersonalData.of(emptyList(), emptyList(), now).isEmpty)
     }
 
     @Test
     fun `two views of the same rows after the same word answer alike`() {
-        val data = GlidePersonalData.of(listOf(row("был", "было", "", 2)), now)
+        val data = GlidePersonalData.of(listOf(row("был", "было", "", 2)), emptyList(), now)
         val fold: (String) -> String = { it.lowercase() }
         assertEquals(data.forSwipe("это", true, fold), data.forSwipe("это", true, fold))
         assertTrue(data.forSwipe("это", true, fold) != data.forSwipe("он", true, fold))
         assertEquals(0f, GlidePersonal.correctionStrength(0f, 0f))
+    }
+
+    @Test
+    fun `a word in use is counted, fades, and counts on as it is used`() {
+        fun used(count: Int, daysAgo: Long = 0) =
+            WordUsageEntry(lang = "ru", key = "жест", count = count, lastUsed = now - daysAgo * day)
+        val data = GlidePersonalData.of(emptyList(), listOf(used(8)), now)
+        val swipe = data.forSwipe("", caseOnly = true) { it.lowercase() }
+        assertEquals(8f, swipe.usage("жест"), 1e-3f)
+        assertEquals(8f, swipe.usage("Жест"), 1e-3f)
+        assertEquals(0f, swipe.usage("жесть"))
+        assertTrue(!swipe.hasCorrections && !data.isEmpty)
+        data.used("жест")
+        data.used("слово")
+        assertEquals(9f, swipe.usage("жест"), 1e-3f)
+        assertEquals(1f, swipe.usage("слово"), 1e-3f)
+
+        val old = GlidePersonalData.of(emptyList(), listOf(used(8, daysAgo = 120)), now)
+        assertEquals(2f, old.forSwipe("", true) { it.lowercase() }.usage("жест"), 0.05f)
     }
 }

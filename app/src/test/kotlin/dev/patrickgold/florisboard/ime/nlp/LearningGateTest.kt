@@ -109,6 +109,13 @@ class LearningGateTest {
     }
 
     @Test
+    fun `words judged after the fact are judged alike`() {
+        assertTrue(LearningGate.admits(Form.WORD, "на", "привет"))
+        assertFalse(LearningGate.admits(Form.WORD, "привет", "1234"))
+        assertFalse(LearningGate.admits(Form.VOCABULARY, "на"))
+    }
+
+    @Test
     fun `a word is stored trimmed and without the mark that ended its sentence`() {
         assertEquals("Привет", LearningGate.normalize(Form.WORD, " Привет "))
         assertEquals("jane@example.com", LearningGate.normalize(Form.VOCABULARY, "jane@example.com."))
@@ -136,7 +143,7 @@ class LearningGateTest {
      */
     private val recorders: Map<Class<*>, Set<String>> = mapOf(
         LearnedWordsStore::class.java to setOf("note", "noteBigram"),
-        GlideLearningStore::class.java to setOf("noteConfusion"),
+        GlideLearningStore::class.java to setOf("noteConfusion", "noteUsage"),
     )
 
     @Test

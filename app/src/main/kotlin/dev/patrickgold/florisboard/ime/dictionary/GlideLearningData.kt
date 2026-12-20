@@ -56,8 +56,81 @@ data class GlideConfusionEntry(
     val lastUsed: Long,
 )
 
+internal const val WORD_USAGE_TABLE = "word_usage"
+
+/**
+ * How often the user has written a word the dictionary already has, and when last.
+ *
+ * The learned words count what is typed out on the keys, and only the words no dictionary knew
+ * ([LearnedWordEntry]). This counts the other way of writing: a word swiped and left standing, or
+ * picked from the strip over a swipe. So one use of a word is counted in one of the two tables and
+ * never in both.
+ */
+@Serializable
+@Entity(
+    tableName = WORD_USAGE_TABLE,
+    indices = [Index(value = ["lang", "key"], unique = true)],
+)
+data class WordUsageEntry(
+    @PrimaryKey(autoGenerate = true)
+    @ColumnInfo(name = "id")
+    val id: Long = 0,
+    val lang: String,
+    /** The word, folded (`DictFold.foldKey`). */
+    val key: String,
+    val count: Int,
+    /** Epoch seconds of the latest use; the input to the decay. */
+    val lastUsed: Long,
+)
+
 @Dao
 abstract class GlideLearningDao {
+
+    // ── Words in use ─────────────────────────────────────────────────────────────────────────────
+
+    @Query("SELECT * FROM $WORD_USAGE_TABLE WHERE lang = :lang")
+    abstract suspend fun usageFor(lang: String): List<WordUsageEntry>
+
+    @Query("SELECT * FROM $WORD_USAGE_TABLE")
+    abstract suspend fun allUsage(): List<WordUsageEntry>
+
+    @Query("SELECT * FROM $WORD_USAGE_TABLE WHERE lang = :lang AND key = :key LIMIT 1")
+    abstract suspend fun findUsage(lang: String, key: String): WordUsageEntry?
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract suspend fun insertUsage(entry: WordUsageEntry): Long
+
+    @Query("UPDATE $WORD_USAGE_TABLE SET count = :count, lastUsed = :now WHERE id = :id")
+    abstract suspend fun setUsage(id: Long, count: Int, now: Long)
+
+    @Query("DELETE FROM $WORD_USAGE_TABLE WHERE id IN (:ids)")
+    abstract suspend fun deleteUsage(ids: List<Long>)
+
+    @Query("DELETE FROM $WORD_USAGE_TABLE")
+    abstract suspend fun deleteAllUsage()
+
+    /** One more use of [key]. */
+    @Transaction
+    open suspend fun noteUsage(lang: String, key: String, now: Long) {
+        val existing = findUsage(lang, key)
+        if (existing != null) {
+            setUsage(existing.id, existing.count + 1, now)
+        } else {
+            insertUsage(WordUsageEntry(lang = lang, key = key, count = 1, lastUsed = now))
+        }
+    }
+
+    @Transaction
+    open suspend fun mergeUsage(entry: WordUsageEntry) {
+        val existing = findUsage(entry.lang, entry.key)
+        if (existing == null) {
+            insertUsage(entry.copy(id = 0))
+        } else {
+            setUsage(existing.id, maxOf(existing.count, entry.count), maxOf(existing.lastUsed, entry.lastUsed))
+        }
+    }
+
+    // ── Swipes corrected ─────────────────────────────────────────────────────────────────────────
 
     @Query("SELECT * FROM $GLIDE_CONFUSIONS_TABLE WHERE lang = :lang")
     abstract suspend fun confusionsFor(lang: String): List<GlideConfusionEntry>

@@ -96,9 +96,16 @@ object LearningGate {
     /** A permit to remember [words] at [place], or null. With no words, the place alone is asked about. */
     fun permit(place: Place, form: Form, vararg words: String): Permit? {
         if (!place.allowsLearning) return null
-        if (words.any { normalize(form, it) == null }) return null
+        if (!admits(form, *words)) return null
         return Granted
     }
+
+    /**
+     * Whether [words] are what [form] admits. For a write that happens after the moment it is about —
+     * a swipe judged kept when the next word begins: the permit was taken where the word was written,
+     * and the words, known only now, are asked about here.
+     */
+    fun admits(form: Form, vararg words: String): Boolean = words.all { normalize(form, it) != null }
 
     /** [permit] for where the user is writing now. */
     fun permit(form: Form, vararg words: String): Permit? = permit(place(), form, *words)

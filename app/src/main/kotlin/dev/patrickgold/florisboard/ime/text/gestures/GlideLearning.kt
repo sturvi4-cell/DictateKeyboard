@@ -43,11 +43,16 @@ class GlideLearning(context: Context) {
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
-    /** What is remembered about a swipe while its verdict is open. */
-    internal class Swipe
+    /**
+     * What is remembered about a swipe while its verdict is open: [permit] is [LearningGate]'s, taken
+     * where the word was written — by the time the verdict falls the user may be somewhere else.
+     */
+    internal class Swipe(val permit: LearningGate.Permit)
 
     private val sink = object : GlideCorrectionTracker.Sink<Swipe> {
-        override fun onKept(glide: GlideCorrectionTracker.Glide<Swipe>) = Unit
+        override fun onKept(glide: GlideCorrectionTracker.Glide<Swipe>) {
+            noteUsed(glide.payload.permit, glide.lang, glide.word)
+        }
 
         override fun onCorrected(
             glide: GlideCorrectionTracker.Glide<Swipe>,
@@ -55,7 +60,11 @@ class GlideLearning(context: Context) {
             how: GlideCorrectionTracker.Correction,
             second: GlideCorrectionTracker.Glide<Swipe>?,
         ) {
-            noteConfusion(glide.lang, wrong = glide.word, intended = intended, anchor = glide.anchor)
+            val permit = glide.payload.permit
+            noteConfusion(permit, glide.lang, wrong = glide.word, intended = intended, anchor = glide.anchor)
+            // A word picked over a swipe is a word used. One swiped in its place is counted when that
+            // swipe is kept, and one typed out is the learned words' to count.
+            if (how == GlideCorrectionTracker.Correction.PICKED) noteUsed(permit, glide.lang, intended)
         }
 
         override fun onDeleted(glide: GlideCorrectionTracker.Glide<Swipe>) = Unit
@@ -72,9 +81,9 @@ class GlideLearning(context: Context) {
 
     /** A swipe is about to write [word] behind [textBefore]. */
     fun onGlideCommit(word: String, textBefore: CharSequence) {
-        if (!mayLearn()) return tracker.reset()
+        val permit = LearningGate.permitHere() ?: return tracker.reset()
         tracker.onGlideCommit(
-            GlideCorrectionTracker.Glide(word, GlideCorrectionTracker.anchorOf(textBefore), lang, Swipe()),
+            GlideCorrectionTracker.Glide(word, GlideCorrectionTracker.anchorOf(textBefore), lang, Swipe(permit)),
         )
     }
 
@@ -105,7 +114,8 @@ class GlideLearning(context: Context) {
      * [typed]. The same statement as a swipe corrected, made about the keys instead.
      */
     fun onAutoCorrectionReverted(corrected: String, typed: String, textBefore: CharSequence) {
-        noteConfusion(lang, wrong = corrected, intended = typed, anchor = GlideCorrectionTracker.anchorOf(textBefore))
+        val permit = LearningGate.permitHere() ?: return
+        noteConfusion(permit, lang, wrong = corrected, intended = typed, anchor = GlideCorrectionTracker.anchorOf(textBefore))
     }
 
     /**
@@ -126,14 +136,25 @@ class GlideLearning(context: Context) {
      * Writes a correction down, if [LearningGate] allows it: here, and these words. A word in front
      * that may not be kept is left out rather than taking the correction with it.
      */
-    private fun noteConfusion(lang: String, wrong: String, intended: String, anchor: String) {
-        val permit = LearningGate.permit(LearningGate.Form.WORD, wrong, intended) ?: return
+    private fun noteConfusion(
+        permit: LearningGate.Permit,
+        lang: String,
+        wrong: String,
+        intended: String,
+        anchor: String,
+    ) {
         val wrongKey = storedKey(lang, wrong) ?: return
         val intendedKey = storedKey(lang, intended) ?: return
         val prev = storedKey(lang, previousWordOf(anchor)).orEmpty()
         scope.launch {
             runCatching { GlideLearningStore.noteConfusion(permit, appContext, lang, wrongKey, intendedKey, prev) }
         }
+    }
+
+    /** Counts one use of [word]: it was swiped, or picked over a swipe, and left standing. */
+    private fun noteUsed(permit: LearningGate.Permit, lang: String, word: String) {
+        val key = storedKey(lang, word) ?: return
+        scope.launch { runCatching { GlideLearningStore.noteUsage(permit, appContext, lang, key) } }
     }
 
     companion object {

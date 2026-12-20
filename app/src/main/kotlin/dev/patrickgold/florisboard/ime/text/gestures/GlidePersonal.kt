@@ -30,6 +30,12 @@ interface GlidePersonal {
     /** The words [word] has been corrected into, in the form [keyOf] gives. */
     fun correctionsOf(word: String): List<Correction> = emptyList()
 
+    /**
+     * How often the user has written [word] and left it standing — a decayed count, so last year's
+     * favourite does not outweigh this month's.
+     */
+    fun usage(word: String): Float = 0f
+
     /** The form the learning is keyed by — the language's folding of [word]. */
     fun keyOf(word: String): String = word
 

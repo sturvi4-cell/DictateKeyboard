@@ -32,6 +32,16 @@ object GlideLearningStore {
     /** A correction whose decayed count has fallen below this is forgotten. */
     private const val PRUNE_MIN_SCORE = 0.2
 
+    /**
+     * Words whose use is counted, per language. Nobody's active vocabulary is this large; past it the
+     * table is counting words met once, which the decay would drop anyway.
+     */
+    const val MAX_USAGE_PER_LANG = 20_000
+
+    /** A word used this little and not for [USAGE_MAX_AGE_DAYS] is dropped. */
+    private const val USAGE_MIN_SCORE = 0.5
+    private const val USAGE_MAX_AGE_DAYS = 90
+
     private val data = guardedByLock { mutableMapOf<String, GlidePersonalData>() }
 
     private fun dao(context: Context) = LearnedWordsStore.database(context).glideDao()
@@ -47,6 +57,7 @@ object GlideLearningStore {
         cache.getOrPut(lang) {
             GlidePersonalData.of(
                 confusions = dao(context).confusionsFor(lang),
+                usage = dao(context).usageFor(lang),
                 now = nowSeconds(),
             )
         }
@@ -65,9 +76,20 @@ object GlideLearningStore {
         invalidate(lang)
     }
 
+    /**
+     * One more use of the word [key]. Unlike a correction this happens at every word, so what is cached
+     * is brought up to date in place rather than thrown away and read again.
+     */
+    suspend fun noteUsage(permit: LearningGate.Permit, context: Context, lang: String, key: String) {
+        if (key.isEmpty()) return
+        dao(context).noteUsage(lang, key, nowSeconds())
+        data.withLock { cache -> cache[lang]?.used(key) }
+    }
+
     /** Everything learned from swipes, gone — the swipe half of "forget what you picked up". */
     suspend fun forgetAll(context: Context) {
         dao(context).deleteAllConfusions()
+        dao(context).deleteAllUsage()
         invalidate()
     }
 
@@ -79,18 +101,28 @@ object GlideLearningStore {
         val gone = scored.filter { it.second < PRUNE_MIN_SCORE }.map { it.first.id } +
             scored.filter { it.second >= PRUNE_MIN_SCORE }.sortedByDescending { it.second }
                 .drop(MAX_CONFUSIONS_PER_LANG).map { it.first.id }
-        if (gone.isEmpty()) return
         gone.chunked(500).forEach { dao.deleteConfusions(it) }
-        invalidate(lang)
+
+        val cutoff = now - USAGE_MAX_AGE_DAYS * 86_400L
+        val used = dao.usageFor(lang).map { it to WordLearningGate.decayedScore(it.count, it.lastUsed, now) }
+        val (stale, live) = used.partition { it.second < USAGE_MIN_SCORE && it.first.lastUsed < cutoff }
+        val unused = stale.map { it.first.id } +
+            live.sortedByDescending { it.second }.drop(MAX_USAGE_PER_LANG).map { it.first.id }
+        unused.chunked(500).forEach { dao.deleteUsage(it) }
+
+        if (gone.isNotEmpty() || unused.isNotEmpty()) invalidate(lang)
     }
 
     // ── Backup ───────────────────────────────────────────────────────────────────────────────────
 
     suspend fun exportConfusions(context: Context): List<GlideConfusionEntry> = dao(context).allConfusions()
 
-    suspend fun importAll(context: Context, confusions: List<GlideConfusionEntry>) {
+    suspend fun exportUsage(context: Context): List<WordUsageEntry> = dao(context).allUsage()
+
+    suspend fun importAll(context: Context, confusions: List<GlideConfusionEntry>, usage: List<WordUsageEntry>) {
         val dao = dao(context)
         for (entry in confusions) dao.mergeConfusion(entry)
+        for (entry in usage) dao.mergeUsage(entry)
         invalidate()
     }
 }

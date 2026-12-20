@@ -101,6 +101,7 @@ import dev.patrickgold.florisboard.ime.dictionary.LearnedBigramEntry
 import dev.patrickgold.florisboard.ime.dictionary.LearnedWordEntry
 import dev.patrickgold.florisboard.ime.dictionary.GlideConfusionEntry
 import dev.patrickgold.florisboard.ime.dictionary.GlideLearningStore
+import dev.patrickgold.florisboard.ime.dictionary.WordUsageEntry
 import dev.patrickgold.florisboard.ime.dictionary.LearnedWordsStore
 import dev.patrickgold.florisboard.ime.dictionary.UserDictionaryEntry
 import dev.patrickgold.florisboard.lib.FlorisLocale
@@ -348,7 +349,8 @@ fun RestoreScreen() = FlorisScreen {
             val learnedFile = dictionaryDir.subFile(Backup.LEARNED_WORDS_JSON_NAME)
             val pairsFile = dictionaryDir.subFile(Backup.LEARNED_BIGRAMS_JSON_NAME)
             val confusionsFile = dictionaryDir.subFile(Backup.GLIDE_CONFUSIONS_JSON_NAME)
-            if (learnedFile.exists() || pairsFile.exists() || confusionsFile.exists()) {
+            val usageFile = dictionaryDir.subFile(Backup.WORD_USAGE_JSON_NAME)
+            if (learnedFile.exists() || pairsFile.exists() || confusionsFile.exists() || usageFile.exists()) {
                 // [wipeAll], not [forgetAll]: a reset restore replaces the vocabulary wholesale, and
                 // sparing promoted rows here would leave two vocabularies merged into one (issue #375).
                 if (shouldReset) LearnedWordsStore.wipeAll(context)
@@ -357,9 +359,11 @@ fun RestoreScreen() = FlorisScreen {
                     words = if (learnedFile.exists()) learnedFile.readJson<List<LearnedWordEntry>>() else emptyList(),
                     bigrams = if (pairsFile.exists()) pairsFile.readJson<List<LearnedBigramEntry>>() else emptyList(),
                 )
-                if (confusionsFile.exists()) {
-                    GlideLearningStore.importAll(context, confusions = confusionsFile.readJson<List<GlideConfusionEntry>>())
-                }
+                GlideLearningStore.importAll(
+                    context = context,
+                    confusions = if (confusionsFile.exists()) confusionsFile.readJson<List<GlideConfusionEntry>>() else emptyList(),
+                    usage = if (usageFile.exists()) usageFile.readJson<List<WordUsageEntry>>() else emptyList(),
+                )
             }
         }
         val workspaceFilesDir = workspace.outputDir.subDir("files")

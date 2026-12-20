@@ -288,6 +288,8 @@ class StatisticalGlideTypingClassifier internal constructor(
         /** Times the word was seen after the previous word, and after the previous two. */
         val afterOne: Long = 0,
         val afterTwo: Long = 0,
+        /** Times this user wrote the word and kept it, decayed ([GlidePersonal.usage]). */
+        val usage: Float = 0f,
     ) {
         /**
          * How sure it is that the user means this word when the swipe also fits another one they have
@@ -318,6 +320,7 @@ class StatisticalGlideTypingClassifier internal constructor(
         val endStd: Float = END_STD,
         val natsPerStep: Float = 11f / 127f,
         val correctionWeight: Float = CORRECTION_NATS,
+        val usageWeight: Float = USAGE_WEIGHT,
     ) {
         /** Everything known about [match], as one number to rank by. */
         fun score(match: Match): Float = logMatch(match) + logPrior(match) + logCorrected(match)
@@ -355,10 +358,24 @@ class StatisticalGlideTypingClassifier internal constructor(
          */
         fun logPrior(match: Match): Float {
             val unigram = exp((match.frequency - 128f) * natsPerStep)
-            return priorWeight * ln(unigram + pairWeight * match.afterOne + tripleWeight * match.afterTwo)
+            return priorWeight * ln(
+                unigram + pairWeight * match.afterOne + tripleWeight * match.afterTwo +
+                    usageWeight * match.usage.coerceAtMost(USAGE_CAP)
+            )
         }
 
         companion object {
+            /**
+             * What one use of a word by this user is worth, in the units of [logPrior]: that many times
+             * the frequency of the 82,000th word. Added to the word's frequency like a sighting in
+             * context is, so it lifts a rare word the user writes often — a name, a term of their trade
+             * — by a good part of a nat, and a common word, which needs no help, by next to nothing.
+             */
+            const val USAGE_WEIGHT = 30f
+
+            /** Uses beyond this count for no more: the bonus is bounded however often a word is written. */
+            const val USAGE_CAP = 40f
+
             /** The most a learned correction may add to a word's score; see [logCorrected]. */
             const val CORRECTION_NATS = 0.8f
 
@@ -388,6 +405,7 @@ class StatisticalGlideTypingClassifier internal constructor(
         val box = FloatArray(3)
 
         val follow = followCounts
+        val personal = personal
         val matches = ArrayList<Match>(remainingWords.size)
         for (word in remainingWords) {
             // A word has one ideal path per way of swiping it (a doubled letter with or without its loop, a
@@ -436,6 +454,7 @@ class StatisticalGlideTypingClassifier internal constructor(
                 frequency = 255f * vocabulary.frequency(subtype, word).toFloat(),
                 afterOne = follow?.afterOne(word) ?: 0,
                 afterTwo = follow?.afterTwo(word) ?: 0,
+                usage = personal?.usage(word) ?: 0f,
             ))
         }
         personal?.takeIf { it.hasCorrections }?.let { markCorrected(matches, it) }
