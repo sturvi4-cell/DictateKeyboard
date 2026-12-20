@@ -100,6 +100,7 @@ import dev.patrickgold.florisboard.ime.dictionary.DictionaryManager
 import dev.patrickgold.florisboard.ime.dictionary.LearnedBigramEntry
 import dev.patrickgold.florisboard.ime.dictionary.LearnedWordEntry
 import dev.patrickgold.florisboard.ime.dictionary.GlideConfusionEntry
+import dev.patrickgold.florisboard.ime.dictionary.GlideKeyOffsetEntry
 import dev.patrickgold.florisboard.ime.dictionary.GlideLearningStore
 import dev.patrickgold.florisboard.ime.dictionary.WordUsageEntry
 import dev.patrickgold.florisboard.ime.dictionary.LearnedWordsStore
@@ -350,7 +351,8 @@ fun RestoreScreen() = FlorisScreen {
             val pairsFile = dictionaryDir.subFile(Backup.LEARNED_BIGRAMS_JSON_NAME)
             val confusionsFile = dictionaryDir.subFile(Backup.GLIDE_CONFUSIONS_JSON_NAME)
             val usageFile = dictionaryDir.subFile(Backup.WORD_USAGE_JSON_NAME)
-            if (learnedFile.exists() || pairsFile.exists() || confusionsFile.exists() || usageFile.exists()) {
+            val keyOffsetsFile = dictionaryDir.subFile(Backup.GLIDE_KEY_OFFSETS_JSON_NAME)
+            if (listOf(learnedFile, pairsFile, confusionsFile, usageFile, keyOffsetsFile).any { it.exists() }) {
                 // [wipeAll], not [forgetAll]: a reset restore replaces the vocabulary wholesale, and
                 // sparing promoted rows here would leave two vocabularies merged into one (issue #375).
                 if (shouldReset) LearnedWordsStore.wipeAll(context)
@@ -363,6 +365,7 @@ fun RestoreScreen() = FlorisScreen {
                     context = context,
                     confusions = if (confusionsFile.exists()) confusionsFile.readJson<List<GlideConfusionEntry>>() else emptyList(),
                     usage = if (usageFile.exists()) usageFile.readJson<List<WordUsageEntry>>() else emptyList(),
+                    keyOffsets = if (keyOffsetsFile.exists()) keyOffsetsFile.readJson<List<GlideKeyOffsetEntry>>() else emptyList(),
                 )
             }
         }

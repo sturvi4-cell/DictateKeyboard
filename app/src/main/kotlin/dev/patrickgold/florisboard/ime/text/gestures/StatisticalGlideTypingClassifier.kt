@@ -18,6 +18,7 @@ package dev.patrickgold.florisboard.ime.text.gestures
 
 import android.content.Context
 import androidx.collection.LruCache
+import androidx.compose.ui.geometry.Offset
 import dev.patrickgold.florisboard.ime.core.Subtype
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKey
 import dev.patrickgold.florisboard.nlpManager
@@ -87,6 +88,45 @@ class StatisticalGlideTypingClassifier internal constructor(
         this.personal = personal
         lruSuggestionCache.evictAll()
     }
+
+    @Volatile
+    private var keyOffsets: GlideKeyOffsets.Applied? = null
+
+    /** Where this user's finger passes each key instead of its centre, in pixels; null when nothing is known. */
+    @Volatile
+    private var aim: Map<TextKey, FloatArray>? = null
+
+    /**
+     * Sets where this user passes the keys ([GlideKeyOffsets]); null for through their centres. Stays
+     * until set again, across layouts: it is in key sizes.
+     */
+    fun setKeyOffsets(offsets: GlideKeyOffsets.Applied?) {
+        if (offsets === keyOffsets) return
+        keyOffsets = offsets
+        aim = aimFor(offsets)
+        lruSuggestionCache.evictAll()
+    }
+
+    private fun aimFor(offsets: GlideKeyOffsets.Applied?): Map<TextKey, FloatArray>? {
+        offsets ?: return null
+        val shifts = java.util.IdentityHashMap<TextKey, FloatArray>()
+        for (key in keys) {
+            val code = key.glideCode()
+            val dx = offsets.dx(code) * key.visibleBounds.width
+            val dy = offsets.dy(code) * key.visibleBounds.height
+            if (dx != 0f || dy != 0f) shifts[key] = floatArrayOf(dx, dy)
+        }
+        return shifts.takeIf { it.isNotEmpty() }
+    }
+
+    /** The keys as they lie now, for what is recorded about a swipe. */
+    @Volatile
+    var board: GlideBoard? = null
+        private set
+
+    /** When each point of the swipe arrived, in milliseconds from its first. */
+    private val pointTimes = IntArray(Gesture.MAX_SIZE)
+    private var firstPointAt = 0L
 
     private class NlpVocabulary(context: Context) : Vocabulary {
         private val nlpManager by context.nlpManager()
@@ -174,9 +214,14 @@ class StatisticalGlideTypingClassifier internal constructor(
             val dy = gesture.getLastY() - position.y
 
             if (dx * dx + dy * dy > distanceThresholdSquared) {
+                if (gesture.pointCount < pointTimes.size) {
+                    pointTimes[gesture.pointCount] = ((System.nanoTime() - firstPointAt) / 1_000_000L).toInt()
+                }
                 gesture.addPoint(position.x, position.y)
             }
         } else {
+            firstPointAt = System.nanoTime()
+            pointTimes[0] = 0
             gesture.addPoint(position.x, position.y)
         }
     }
@@ -194,6 +239,8 @@ class StatisticalGlideTypingClassifier internal constructor(
         keys.clear()
         keys.addAll(keyViews)
         keyMap = GlideKeyMap(keyViews, subtype.primaryLocale.base)
+        board = GlideBoard(keyViews, keyMap)
+        aim = aimFor(keyOffsets)
         layoutSubtype = subtype
         distanceThresholdSquared = (keyViews.first().visibleBounds.width / 4).toInt()
         distanceThresholdSquared *= distanceThresholdSquared
@@ -274,6 +321,30 @@ class StatisticalGlideTypingClassifier internal constructor(
 
     private fun unCachedGetSuggestions(maxSuggestionCount: Int): List<String> =
         rank(matchCandidates(), maxSuggestionCount, Model.DEFAULT)
+
+    /**
+     * The swipe as it stands, with what it could be and why: [getSuggestions] with its working shown.
+     * Null before a layout is set.
+     */
+    fun recognize(maxSuggestionCount: Int): GlideSwipe? {
+        val board = board ?: return null
+        val model = Model.DEFAULT
+        val count = gesture.pointCount
+        return GlideSwipe(
+            board = board,
+            xs = FloatArray(count) { gesture.getX(it) },
+            ys = FloatArray(count) { gesture.getY(it) },
+            times = pointTimes.copyOf(count),
+            candidates = rankMatches(matchCandidates(), maxSuggestionCount, model).map { match ->
+                GlideSwipe.Candidate(
+                    word = match.word, score = model.score(match),
+                    shape = match.shape, location = match.location, ends = match.ends, frequency = match.frequency,
+                    afterOne = match.afterOne, afterTwo = match.afterTwo,
+                    usage = match.usage, followed = match.followed, corrected = match.corrected,
+                )
+            },
+        )
+    }
 
     /** A word the swipe could be, with how well its path fits — before anything is known about the word. */
     internal class Match(
@@ -407,7 +478,8 @@ class StatisticalGlideTypingClassifier internal constructor(
     internal fun matchCandidates(): List<Match> {
         val key = keys.firstOrNull() ?: return listOf()
         val radius = min(key.visibleBounds.height, key.visibleBounds.width)
-        val remainingWords = pruner.prune(gesture, keyMap, keys)
+        val aim = aim
+        val remainingWords = pruner.prune(gesture, keyMap, keys, aim)
         val subtype = currentSubtype ?: return listOf()
         val locationStd = LOCATION_STD * radius
 
@@ -436,7 +508,7 @@ class StatisticalGlideTypingClassifier internal constructor(
             var bestShape = 0f
             var bestLocation = 0f
             var bestEnds = 0f
-            for (idealGesture in Gesture.generateIdealGestures(word, keyMap)) {
+            for (idealGesture in Gesture.generateIdealGestures(word, keyMap, aim)) {
                 idealGesture.resampleInto(wordX, wordY)
                 boxOf(wordX, wordY, box)
                 val scale = 1f / box[2]
@@ -504,8 +576,11 @@ class StatisticalGlideTypingClassifier internal constructor(
     }
 
     /** The [maxSuggestionCount] likeliest of [matches] under [model], best first. */
-    internal fun rank(matches: List<Match>, maxSuggestionCount: Int, model: Model): List<String> {
-        val candidates = arrayListOf<String>()
+    internal fun rank(matches: List<Match>, maxSuggestionCount: Int, model: Model): List<String> =
+        rankMatches(matches, maxSuggestionCount, model).map { it.word }
+
+    private fun rankMatches(matches: List<Match>, maxSuggestionCount: Int, model: Model): List<Match> {
+        val candidates = arrayListOf<Match>()
         val candidateScores = arrayListOf<Float>()
         for (match in matches) {
             val score = model.score(match)
@@ -513,7 +588,7 @@ class StatisticalGlideTypingClassifier internal constructor(
             while (at < candidateScores.size && candidateScores[at] >= score) at++
             if (at < maxSuggestionCount) {
                 candidateScores.add(at, score)
-                candidates.add(at, match.word)
+                candidates.add(at, match)
                 if (candidateScores.size > maxSuggestionCount) {
                     candidateScores.removeAt(maxSuggestionCount)
                     candidates.removeAt(maxSuggestionCount)
@@ -600,7 +675,12 @@ class StatisticalGlideTypingClassifier internal constructor(
          * @param userGesture The current user gesture.
          * @param keys The keys on the keyboard.
          */
-        fun prune(userGesture: Gesture, keyMap: GlideKeyMap, keys: List<TextKey>): ArrayList<String> {
+        fun prune(
+            userGesture: Gesture,
+            keyMap: GlideKeyMap,
+            keys: List<TextKey>,
+            aim: Map<TextKey, FloatArray>? = null,
+        ): ArrayList<String> {
             val key = keys.firstOrNull() ?: return arrayListOf()
             val radius = min(key.visibleBounds.height, key.visibleBounds.width)
             val slack = (lengthThreshold * radius).toFloat()
@@ -608,8 +688,8 @@ class StatisticalGlideTypingClassifier internal constructor(
             // A word whose first or last letter has more than one key is filed under each of them, and two of
             // those keys can both be among the closest — it is still one candidate.
             val remainingWords = LinkedHashSet<String>()
-            val startKeys = findNClosestKeys(userGesture.getFirstX(), userGesture.getFirstY(), 2, keys)
-            val endKeys = findNClosestKeys(userGesture.getLastX(), userGesture.getLastY(), 2, keys)
+            val startKeys = findNClosestKeys(userGesture.getFirstX(), userGesture.getFirstY(), 2, keys, aim)
+            val endKeys = findNClosestKeys(userGesture.getLastX(), userGesture.getLastY(), 2, keys, aim)
             for (startKey in startKeys) {
                 for (endKey in endKeys) {
                     val bucket = wordTree[Pair(startKey, endKey)] ?: continue
@@ -636,14 +716,16 @@ class StatisticalGlideTypingClassifier internal constructor(
              * @return A list of the n closest keys.
              */
             private fun findNClosestKeys(
-                x: Float, y: Float, n: Int, keys: Iterable<TextKey>
+                x: Float, y: Float, n: Int, keys: Iterable<TextKey>, aim: Map<TextKey, FloatArray>?,
             ): Iterable<Int> {
                 val keyDistances = HashMap<TextKey, Float>()
                 for (key in keys) {
                     val visibleBoundsCenter = key.visibleBounds.center
+                    // Where this user passes the key, when that is known: the same place its path goes through.
+                    val shift = aim?.get(key)
                     val distance = Gesture.distance(
-                        visibleBoundsCenter.x,
-                        visibleBoundsCenter.y,
+                        visibleBoundsCenter.x + (shift?.get(0) ?: 0f),
+                        visibleBoundsCenter.y + (shift?.get(1) ?: 0f),
                         x,
                         y
                     )
@@ -678,7 +760,7 @@ class StatisticalGlideTypingClassifier internal constructor(
     ) {
         companion object {
             // TODO: Find out optimal max size
-            private const val MAX_SIZE = 500
+            internal const val MAX_SIZE = 500
 
             /**
              * At most this many ways of swiping one word are scored. Only a letter offered by more than one key
@@ -688,7 +770,15 @@ class StatisticalGlideTypingClassifier internal constructor(
              */
             private const val MAX_KEY_PATHS = 8
 
-            fun generateIdealGestures(word: String, keyMap: GlideKeyMap): List<Gesture> {
+            /**
+             * The ways [word] is swiped: through the centre of each of its keys, or — with [aim] — through
+             * where this user passes them instead.
+             */
+            fun generateIdealGestures(
+                word: String,
+                keyMap: GlideKeyMap,
+                aim: Map<TextKey, FloatArray>? = null,
+            ): List<Gesture> {
                 // A letter this layout cannot type is left out of the path, as the finger leaves it out.
                 val letters = ArrayList<Char>(word.length)
                 val options = ArrayList<List<TextKey>>(word.length)
@@ -699,7 +789,7 @@ class StatisticalGlideTypingClassifier internal constructor(
                     options.add(keys)
                 }
                 if (options.all { it.size == 1 }) {
-                    return idealGesturesAlong(letters, options.map { it[0] })
+                    return idealGesturesAlong(letters, options.map { it[0] }, aim)
                 }
                 val combinations = options.fold(1) { n, keys -> (n * keys.size).coerceAtMost(MAX_KEY_PATHS + 1) }
                 val paths = if (combinations <= MAX_KEY_PATHS) {
@@ -709,14 +799,18 @@ class StatisticalGlideTypingClassifier internal constructor(
                 } else {
                     (0 until options.maxOf { it.size }).map { j -> options.map { it[min(j, it.size - 1)] } }
                 }
-                return paths.flatMap { idealGesturesAlong(letters, it) }
+                return paths.flatMap { idealGesturesAlong(letters, it, aim) }
             }
 
             /**
              * The path through [keys], the key for each of [letters]; and a second one with a loop on every doubled
              * letter, if the word has any.
              */
-            private fun idealGesturesAlong(letters: List<Char>, keys: List<TextKey>): List<Gesture> {
+            private fun idealGesturesAlong(
+                letters: List<Char>,
+                keys: List<TextKey>,
+                aim: Map<TextKey, FloatArray>?,
+            ): List<Gesture> {
                 // Sized to the word: the default is room for a whole swipe, and two of those per candidate
                 // word was most of what a lookup allocated.
                 val idealGesture = Gesture(FloatArray(letters.size), FloatArray(letters.size))
@@ -728,7 +822,10 @@ class StatisticalGlideTypingClassifier internal constructor(
                 for (i in letters.indices) {
                     val lc = letters[i]
                     val key = keys[i]
-                    val visibleBoundsCenter = key.visibleBounds.center
+                    val visibleBoundsCenter = key.visibleBounds.center.let { center ->
+                        val shift = aim?.get(key)
+                        if (shift == null) center else Offset(center.x + shift[0], center.y + shift[1])
+                    }
 
                     // We adda little loop on  the key for duplicate letters
                     // so that we can differentiate words like pool and poll, lull and lul, etc...
@@ -786,6 +883,9 @@ class StatisticalGlideTypingClassifier internal constructor(
 
         val isEmpty: Boolean
             get() = size == 0
+
+        val pointCount: Int
+            get() = size
 
         fun addPoint(x: Float, y: Float) {
             if (size >= xs.size) {

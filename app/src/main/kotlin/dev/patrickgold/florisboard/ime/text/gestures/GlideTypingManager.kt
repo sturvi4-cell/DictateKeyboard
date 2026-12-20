@@ -134,7 +134,14 @@ class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
             glideTypingClassifier.setPersonal(
                 runCatching { learning.personalFor(subtypeManager.activeSubtype, editorInstance.activeContent) }.getOrNull()
             )
-            val suggestions = glideTypingClassifier.getSuggestions(MAX_SUGGESTION_COUNT, true)
+            // …and where their finger passes the keys.
+            glideTypingClassifier.setKeyOffsets(
+                runCatching { learning.keyOffsetsFor(subtypeManager.activeSubtype, glideTypingClassifier.board) }.getOrNull()
+            )
+            // The swipe that writes a word is kept with its working, for what is learned from it.
+            val swipe = if (commit) glideTypingClassifier.recognize(MAX_SUGGESTION_COUNT) else null
+            val suggestions = swipe?.candidates?.map { it.word }
+                ?: glideTypingClassifier.getSuggestions(MAX_SUGGESTION_COUNT, true)
 
             withContext(Dispatchers.Main) {
                 val suggestionList = buildList {
@@ -150,7 +157,12 @@ class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
                 // resetSuggestions that the commit below triggers a no-op, so they aren't wiped (issue #127).
                 nlpManager.suggestDirectly(suggestionList, holdNext = commit)
                 if (commit && suggestions.isNotEmpty()) {
-                    keyboardManager.commitGesture(suggestions.first())
+                    learning.swipeAboutToCommit = swipe
+                    try {
+                        keyboardManager.commitGesture(suggestions.first())
+                    } finally {
+                        learning.swipeAboutToCommit = null
+                    }
                 }
                 callback.invoke(true)
             }

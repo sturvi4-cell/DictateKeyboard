@@ -13,6 +13,7 @@ package dev.patrickgold.florisboard.ime.dictionary
 import android.content.Context
 import dev.patrickgold.florisboard.ime.nlp.LearningGate
 import dev.patrickgold.florisboard.ime.nlp.latin.WordLearningGate
+import dev.patrickgold.florisboard.ime.text.gestures.GlideKeyOffsets
 import org.florisboard.lib.kotlin.guardedByLock
 
 /**
@@ -43,6 +44,42 @@ object GlideLearningStore {
     private const val USAGE_MAX_AGE_DAYS = 90
 
     private val data = guardedByLock { mutableMapOf<String, GlidePersonalData>() }
+
+    /** `lang|layout` → where the keys of that layout are passed. Kept in memory once read; there are few. */
+    private val keyOffsets = guardedByLock { mutableMapOf<String, GlideKeyOffsets>() }
+
+    private suspend fun keyOffsetsOf(context: Context, lang: String, layout: String): GlideKeyOffsets =
+        keyOffsets.withLock { cache ->
+            cache.getOrPut("$lang|$layout") {
+                GlideKeyOffsets().also { offsets ->
+                    for (row in dao(context).keyOffsetsFor(lang, layout)) offsets.restore(row.code, row.n, row.dx, row.dy)
+                }
+            }
+        }
+
+    /** Where the user passes the keys of [layout], to swipe by; null while too little is known. */
+    suspend fun keyOffsets(context: Context, lang: String, layout: String): GlideKeyOffsets.Applied? =
+        keyOffsetsOf(context, lang, layout).applied()
+
+    /** A confirmed swipe passed the keys [codes] this far from their centres. */
+    suspend fun noteKeyPasses(
+        permit: LearningGate.Permit,
+        context: Context,
+        lang: String,
+        layout: String,
+        codes: IntArray,
+        dx: FloatArray,
+        dy: FloatArray,
+    ) {
+        val offsets = keyOffsetsOf(context, lang, layout)
+        for (i in codes.indices) offsets.add(codes[i], dx[i], dy[i])
+        val known = offsets.snapshot()
+        dao(context).putKeyOffsets(
+            codes.distinct().mapNotNull { code ->
+                known[code]?.let { GlideKeyOffsetEntry(lang = lang, layout = layout, code = code, n = it.n, dx = it.dx, dy = it.dy) }
+            },
+        )
+    }
 
     private fun dao(context: Context) = LearnedWordsStore.database(context).glideDao()
 
@@ -90,6 +127,8 @@ object GlideLearningStore {
     suspend fun forgetAll(context: Context) {
         dao(context).deleteAllConfusions()
         dao(context).deleteAllUsage()
+        dao(context).deleteAllKeyOffsets()
+        keyOffsets.withLock { it.clear() }
         invalidate()
     }
 
@@ -119,10 +158,23 @@ object GlideLearningStore {
 
     suspend fun exportUsage(context: Context): List<WordUsageEntry> = dao(context).allUsage()
 
-    suspend fun importAll(context: Context, confusions: List<GlideConfusionEntry>, usage: List<WordUsageEntry>) {
+    suspend fun exportKeyOffsets(context: Context): List<GlideKeyOffsetEntry> = dao(context).allKeyOffsets()
+
+    suspend fun importAll(
+        context: Context,
+        confusions: List<GlideConfusionEntry>,
+        usage: List<WordUsageEntry>,
+        keyOffsets: List<GlideKeyOffsetEntry>,
+    ) {
         val dao = dao(context)
         for (entry in confusions) dao.mergeConfusion(entry)
         for (entry in usage) dao.mergeUsage(entry)
+        // Of two accounts of the same key, the one that has seen more of it.
+        val here = dao.allKeyOffsets().associateBy { Triple(it.lang, it.layout, it.code) }
+        dao.putKeyOffsets(
+            keyOffsets.filter { it.n > (here[Triple(it.lang, it.layout, it.code)]?.n ?: 0) }.map { it.copy(id = 0) },
+        )
+        this.keyOffsets.withLock { it.clear() }
         invalidate()
     }
 }

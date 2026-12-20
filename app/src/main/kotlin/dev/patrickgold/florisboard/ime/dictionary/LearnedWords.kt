@@ -319,8 +319,11 @@ internal object LearnedRefold {
 }
 
 @Database(
-    entities = [LearnedWordEntry::class, LearnedBigramEntry::class, GlideConfusionEntry::class, WordUsageEntry::class],
-    version = 4,
+    entities = [
+        LearnedWordEntry::class, LearnedBigramEntry::class, GlideConfusionEntry::class, WordUsageEntry::class,
+        GlideKeyOffsetEntry::class,
+    ],
+    version = 5,
     exportSchema = true,
 )
 abstract class LearnedWordsDatabase : RoomDatabase() {
@@ -411,9 +414,25 @@ abstract class LearnedWordsDatabase : RoomDatabase() {
             }
         }
 
+        /** v4 → v5: where the finger passes the keys ([GlideKeyOffsetEntry]). */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `$GLIDE_KEY_OFFSETS_TABLE` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `lang` TEXT NOT NULL, " +
+                        "`layout` TEXT NOT NULL, `code` INTEGER NOT NULL, `n` INTEGER NOT NULL, " +
+                        "`dx` REAL NOT NULL, `dy` REAL NOT NULL)",
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_${GLIDE_KEY_OFFSETS_TABLE}_lang_layout_code` " +
+                        "ON `$GLIDE_KEY_OFFSETS_TABLE` (`lang`, `layout`, `code`)",
+                )
+            }
+        }
+
         fun new(context: Context): LearnedWordsDatabase =
             Room.databaseBuilder(context, LearnedWordsDatabase::class.java, DB_FILE_NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 // Only reachable if no migration path exists at all. Losing a learned vocabulary is bad;
                 // an input method that crash-loops on open is worse, and the user could not even switch
                 // keyboards to fix it. Same trade as the dictation history.

@@ -83,8 +83,50 @@ data class WordUsageEntry(
     val lastUsed: Long,
 )
 
+internal const val GLIDE_KEY_OFFSETS_TABLE = "glide_key_offsets"
+
+/**
+ * Where the user's finger passes one key of one layout, relative to its centre
+ * ([dev.patrickgold.florisboard.ime.text.gestures.GlideKeyOffsets]).
+ */
+@Serializable
+@Entity(
+    tableName = GLIDE_KEY_OFFSETS_TABLE,
+    indices = [Index(value = ["lang", "layout", "code"], unique = true)],
+)
+data class GlideKeyOffsetEntry(
+    @PrimaryKey(autoGenerate = true)
+    @ColumnInfo(name = "id")
+    val id: Long = 0,
+    val lang: String,
+    /** The arrangement of the keys ([dev.patrickgold.florisboard.ime.text.gestures.GlideBoard.id]). */
+    val layout: String,
+    /** The key, by the code of its letter. */
+    val code: Int,
+    /** Passes seen. */
+    val n: Int,
+    /** Their mean: right of the centre in key widths, below it in key heights. */
+    val dx: Float,
+    val dy: Float,
+)
+
 @Dao
 abstract class GlideLearningDao {
+
+    // ── Where the keys are passed ────────────────────────────────────────────────────────────────
+
+    @Query("SELECT * FROM $GLIDE_KEY_OFFSETS_TABLE WHERE lang = :lang AND layout = :layout")
+    abstract suspend fun keyOffsetsFor(lang: String, layout: String): List<GlideKeyOffsetEntry>
+
+    @Query("SELECT * FROM $GLIDE_KEY_OFFSETS_TABLE")
+    abstract suspend fun allKeyOffsets(): List<GlideKeyOffsetEntry>
+
+    /** Stores [rows], each in place of what was there for its key. */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun putKeyOffsets(rows: List<GlideKeyOffsetEntry>)
+
+    @Query("DELETE FROM $GLIDE_KEY_OFFSETS_TABLE")
+    abstract suspend fun deleteAllKeyOffsets()
 
     // ── Words in use ─────────────────────────────────────────────────────────────────────────────
 

@@ -47,11 +47,19 @@ class GlideLearning(context: Context) {
      * What is remembered about a swipe while its verdict is open: [permit] is [LearningGate]'s, taken
      * where the word was written — by the time the verdict falls the user may be somewhere else.
      */
-    internal class Swipe(val permit: LearningGate.Permit)
+    internal class Swipe(val permit: LearningGate.Permit, val swipe: GlideSwipe?)
+
+    /**
+     * The swipe that is about to write a word, handed over by [GlideTypingManager] just before it has
+     * the keyboard write it — [onGlideCommit] is told the word by the keyboard and takes the swipe from
+     * here. Main thread only.
+     */
+    var swipeAboutToCommit: GlideSwipe? = null
 
     private val sink = object : GlideCorrectionTracker.Sink<Swipe> {
         override fun onKept(glide: GlideCorrectionTracker.Glide<Swipe>) {
             noteUsed(glide.payload.permit, glide.lang, glide.word)
+            notePasses(glide.payload.permit, glide.lang, glide.payload.swipe, glide.word)
             // …and the pair it makes with the word in front, as a word typed or picked there would. That
             // pair is learned nowhere else: a swipe is neither.
             val previous = previousWordOf(glide.anchor)
@@ -69,6 +77,9 @@ class GlideLearning(context: Context) {
             // A word picked over a swipe is a word used. One swiped in its place is counted when that
             // swipe is kept, and one typed out is the learned words' to count.
             if (how == GlideCorrectionTracker.Correction.PICKED) noteUsed(permit, glide.lang, intended)
+            // The finger went where it goes for the word that was meant — the swipe says so about that
+            // word's keys, whatever the classifier read into it.
+            notePasses(permit, glide.lang, glide.payload.swipe, intended)
         }
 
         override fun onDeleted(glide: GlideCorrectionTracker.Glide<Swipe>) = Unit
@@ -87,7 +98,9 @@ class GlideLearning(context: Context) {
     fun onGlideCommit(word: String, textBefore: CharSequence) {
         val permit = LearningGate.permitHere() ?: return tracker.reset()
         tracker.onGlideCommit(
-            GlideCorrectionTracker.Glide(word, GlideCorrectionTracker.anchorOf(textBefore), lang, Swipe(permit)),
+            GlideCorrectionTracker.Glide(
+                word, GlideCorrectionTracker.anchorOf(textBefore), lang, Swipe(permit, swipeAboutToCommit),
+            ),
         )
     }
 
@@ -134,6 +147,24 @@ class GlideLearning(context: Context) {
         if (data.isEmpty) return null
         val prev = previousWordOf(GlideCorrectionTracker.anchorOf(content.textBeforeSelection))
         return data.forSwipe(DictFold.foldKey(lang, prev), !DictFold.hasNonTrivialFold(lang)) { DictFold.foldKey(lang, it) }
+    }
+
+    /** Where this user passes the keys of [board], to swipe by; null when nothing is known or learning is off. */
+    suspend fun keyOffsetsFor(subtype: Subtype, board: GlideBoard?): GlideKeyOffsets.Applied? {
+        if (board == null || !prefs.wordLearningIsOn) return null
+        return GlideLearningStore.keyOffsets(appContext, langOf(subtype), board.id)
+    }
+
+    /** [swipe] was a swipe of [word], it turned out: notes where it passed that word's keys. */
+    private fun notePasses(permit: LearningGate.Permit, lang: String, swipe: GlideSwipe?, word: String) {
+        swipe ?: return
+        if (!LearningGate.admits(LearningGate.Form.WORD, word)) return
+        scope.launch {
+            runCatching {
+                val passes = swipe.passesOf(word) ?: return@launch
+                GlideLearningStore.noteKeyPasses(permit, appContext, lang, swipe.board.id, passes.codes, passes.dx, passes.dy)
+            }
+        }
     }
 
     /**

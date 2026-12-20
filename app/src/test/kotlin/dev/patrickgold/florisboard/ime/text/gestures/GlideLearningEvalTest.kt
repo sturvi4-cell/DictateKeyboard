@@ -64,7 +64,12 @@ class GlideLearningEvalTest {
         const val FLOOR_SLACK = 2
     }
 
-    private class Step(val name: String, val learned: Boolean, val model: StatisticalGlideTypingClassifier.Model?)
+    private class Step(
+        val name: String,
+        val learned: Boolean,
+        val model: StatisticalGlideTypingClassifier.Model?,
+        val geometry: Boolean = false,
+    )
 
     private fun model(correction: Float, usage: Float, pair: Float) = StatisticalGlideTypingClassifier.Model(
         priorWeight = 0.07f, pairWeight = 300f, tripleWeight = 900f,
@@ -73,13 +78,14 @@ class GlideLearningEvalTest {
 
     /** What is learned, switched on one part after another; the last is what ships. */
     private val steps = listOf(
-        Step("before", learned = false, model = null),
+        Step("nothing", learned = false, model = null),
         Step("+corrections", learned = true, model = model(StatisticalGlideTypingClassifier.Model.CORRECTION_NATS, 0f, 0f)),
         Step(
             "+usage", learned = true,
             model = model(StatisticalGlideTypingClassifier.Model.CORRECTION_NATS, StatisticalGlideTypingClassifier.Model.USAGE_WEIGHT, 0f),
         ),
-        Step("+pairs", learned = true, model = null),
+        Step("+pairs", learned = true, model = StatisticalGlideTypingClassifier.Model.DEFAULT),
+        Step("+geometry", learned = true, model = null, geometry = true),
     )
 
     private val langs = listOf(
@@ -94,6 +100,15 @@ class GlideLearningEvalTest {
 
         /** `"prev word" → count`, as [dev.patrickgold.florisboard.ime.dictionary.LearnedWordsStore.bigrams] has it. */
         val pairs = HashMap<String, Int>()
+
+        /** Where the keys are passed. */
+        val offsets = GlideKeyOffsets()
+
+        fun passes(swipe: GlideSwipe, word: String) {
+            if (!LearningGate.admits(LearningGate.Form.WORD, word)) return
+            val passes = swipe.passesOf(word) ?: return
+            for (i in passes.codes.indices) offsets.add(passes.codes[i], passes.dx[i], passes.dy[i])
+        }
         private var built: GlidePersonalData? = null
 
         fun fold(word: String) = DictFold.foldKey(lang, word)
@@ -155,7 +170,16 @@ class GlideLearningEvalTest {
         override fun toString() = "%5.1f%% of %-4d".format(share, n)
     }
 
-    private inner class User(lang: Lang) {
+    /** A hand: how far off the centre of every key it comes down, in key widths and heights. */
+    private class Hand(val name: String, val right: Float, val down: Float)
+
+    private val hands = listOf(
+        Hand("centred", 0f, 0f),
+        // A thumb that lands low and towards the hand holding the phone — the commonest bias there is.
+        Hand("low+right", 0.22f, 0.30f),
+    )
+
+    private inner class User(lang: Lang, private val hand: Hand) {
         val code = lang.code
         val board = GlideStand.board(lang.layout, lang.popups, lang.code)
         private val freq = EvalKeyboard.parseDict(
@@ -186,32 +210,51 @@ class GlideLearningEvalTest {
             rng: Random,
             learned: Boolean,
             model: StatisticalGlideTypingClassifier.Model? = null,
-        ): List<String> {
-            val points = GlideStand.humanTrace(board, sample.word, rng, AIM)
+            geometry: Boolean = learned,
+        ): List<String> = recognize(sample, rng, learned, model, geometry).first
+
+        /** One swipe of [sample] by this user's hand: the words it could be, and the swipe as recorded. */
+        fun recognize(
+            sample: GlideStand.Sample,
+            rng: Random,
+            learned: Boolean,
+            model: StatisticalGlideTypingClassifier.Model? = null,
+            geometry: Boolean = learned,
+            record: Boolean = false,
+        ): Pair<List<String>, GlideSwipe?> {
+            val key = board.keys.first().visibleBounds
+            val points = GlideStand.humanTrace(board, sample.word, rng, AIM).map {
+                GlideTypingGesture.Detector.Position(it.x + hand.right * key.width, it.y + hand.down * key.height)
+            }
             glide.clear()
             for (point in points) glide.addGesturePoint(point)
+            glide.setKeyOffsets(if (geometry) memory.offsets.applied() else null)
             glide.setContext(tables.after(sample.previous).let { if (learned) memory.context(sample.previous, it) else it })
             glide.setPersonal(if (learned) memory.personal(sample.previous) else null)
             val started = System.nanoTime()
-            val result = if (model == null) glide.getSuggestions(8, true) else glide.rank(glide.matchCandidates(), 8, model)
+            val swipe = if (record) glide.recognize(8) else null
+            val result = swipe?.candidates?.map { it.word }
+                ?: if (model == null) glide.getSuggestions(8, true) else glide.rank(glide.matchCandidates(), 8, model)
             nanos += System.nanoTime() - started
             swipes++
             glide.clear()
-            return result
+            return result to swipe
         }
 
         fun hit(result: List<String>, sample: GlideStand.Sample) = result.firstOrNull()?.let(same) == same(sample.word)
 
         private val tracker = GlideCorrectionTracker(
-            sink = object : GlideCorrectionTracker.Sink<Unit> {
+            sink = object : GlideCorrectionTracker.Sink<GlideSwipe> {
                 // What [GlideLearning] writes down at each verdict.
-                override fun onKept(glide: Glide<Unit>) {
+                override fun onKept(glide: Glide<GlideSwipe>) {
                     memory.used(glide.word)
+                    memory.passes(glide.payload, glide.word)
                     GlideLearning.previousWordOf(glide.anchor).takeIf { it.isNotEmpty() }?.let { memory.pair(it, glide.word) }
                 }
-                override fun onDeleted(glide: Glide<Unit>) = Unit
-                override fun onCorrected(glide: Glide<Unit>, intended: String, how: Correction, second: Glide<Unit>?) {
+                override fun onDeleted(glide: Glide<GlideSwipe>) = Unit
+                override fun onCorrected(glide: Glide<GlideSwipe>, intended: String, how: Correction, second: Glide<GlideSwipe>?) {
                     memory.confusion(glide.word, intended, glide.anchor)
+                    memory.passes(glide.payload, intended)
                     if (how == Correction.PICKED) {
                         memory.used(intended)
                         // The keyboard learns the pair of any word picked from the strip.
@@ -227,21 +270,25 @@ class GlideLearningEvalTest {
         fun write(sample: GlideStand.Sample, rng: Random) {
             val anchor = sample.previous.joinToString(" ")
             fun offered(result: List<String>) = result.drop(1).take(STRIP).firstOrNull { same(it) == same(sample.word) }
-            var result = swipe(sample, rng, learned = true)
+            var (result, swipe) = recognize(sample, rng, learned = true, record = true)
             repeat(2) { attempt ->
                 val written = result.firstOrNull()
                 if (written == null) {
                     tracker.onTypedWord(sample.word, anchor, code)
                     return
                 }
-                tracker.onGlideCommit(Glide(written, anchor, code, Unit))
+                tracker.onGlideCommit(Glide(written, anchor, code, swipe!!))
                 if (hit(result, sample)) return
                 offered(result)?.let { right ->
                     tracker.onPick(right, written, anchor, code)
                     return
                 }
                 tracker.onWordDeleted(written)
-                if (attempt == 0) result = swipe(sample, rng, learned = true)
+                if (attempt == 0) {
+                    val again = recognize(sample, rng, learned = true, record = true)
+                    result = again.first
+                    swipe = again.second
+                }
             }
             tracker.onTypedWord(sample.word, anchor, code)
         }
@@ -252,10 +299,10 @@ class GlideLearningEvalTest {
     @Test
     fun measureWhatIsLearnedFromOneUsersSwipes() {
         println("\n=== glide typing · word committed (top-1), before and after a user's history ===")
-        println("lang  text       learned          stored     all words          corrected into     corrected away from  ms/swipe")
-        for (lang in langs) {
+        println("lang hand     text       learned          stored     all words          corrected into     corrected away from  ms/swipe")
+        for (lang in langs) for (hand in hands) {
             if (GlideStand.repoFile("app/src/main/assets/ime/dict/${lang.code}.json") == null) continue
-            val user = User(lang)
+            val user = User(lang, hand)
             val split = (user.samples.size * HISTORY_SHARE).toInt()
             val history = user.samples.subList(0, split)
             val test = user.samples.subList(split, user.samples.size)
@@ -266,10 +313,18 @@ class GlideLearningEvalTest {
             for (sample in test.take(300)) {
                 assertEquals(user.swipe(sample, rngNone, learned = false), user.swipe(sample, rngEmpty, learned = true))
             }
+            user.nanos = 0
+            user.swipes = 0
 
             val historyRng = Random(SEED + 1)
             repeat(HISTORY_PASSES) { for (sample in history) user.write(sample, historyRng) }
             user.settle()
+            val writing = user.nanos / 1e6 / maxOf(user.swipes, 1)
+            val learnedOffset = user.memory.offsets.applied()
+            println("%-3s %-9s wrote %d words (%.2f ms/swipe while learning); keys passed %+.2f wide, %+.2f high off centre".format(
+                lang.code, hand.name, history.size * HISTORY_PASSES, writing,
+                learnedOffset?.dx(-1) ?: 0f, learnedOffset?.dy(-1) ?: 0f,
+            ))
 
             val into = user.memory.confusions.values.map { it.intended }.toSet()
             val awayFrom = user.memory.confusions.values.map { it.wrong }.toSet()
@@ -285,15 +340,15 @@ class GlideLearningEvalTest {
                     val rng = Random(SEED + 2)
                     repeat(TEST_PASSES) {
                         for (sample in text) {
-                            val hit = user.hit(user.swipe(sample, rng, step.learned, step.model), sample)
+                            val hit = user.hit(user.swipe(sample, rng, step.learned, step.model, step.geometry), sample)
                             val key = user.memory.fold(sample.word)
                             scores[0].add(hit)
                             if (key in into) scores[1].add(hit)
                             if (key in awayFrom) scores[2].add(hit)
                         }
                     }
-                    println("%-5s %-10s %-13s %5d rows   %s   %s   %s   %6.2f".format(
-                        lang.code, name, step.name, if (step.learned) learnedRows else 0,
+                    println("%-3s %-9s %-10s %-13s %5d rows   %s   %s   %s   %6.2f".format(
+                        lang.code, hand.name, name, step.name, if (step.learned) learnedRows else 0,
                         scores[0], scores[1], scores[2], user.nanos / 1e6 / maxOf(user.swipes, 1),
                     ))
                     scores
@@ -301,7 +356,7 @@ class GlideLearningEvalTest {
                 // Floors, not targets: what was learned must not cost more than it gives.
                 val before = results.first()
                 val after = results.last()
-                assertTrue(after[0].top1 >= before[0].top1 - FLOOR_SLACK, "${lang.code} $name: $before -> $after")
+                assertTrue(after[0].top1 >= before[0].top1 - FLOOR_SLACK, "${lang.code} ${hand.name} $name: $before -> $after")
             }
         }
     }

@@ -143,7 +143,7 @@ class LearningGateTest {
      */
     private val recorders: Map<Class<*>, Set<String>> = mapOf(
         LearnedWordsStore::class.java to setOf("note", "noteBigram"),
-        GlideLearningStore::class.java to setOf("noteConfusion", "noteUsage"),
+        GlideLearningStore::class.java to setOf("noteConfusion", "noteUsage", "noteKeyPasses"),
     )
 
     @Test
