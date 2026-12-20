@@ -77,6 +77,19 @@ object DictFold {
      */
     private val ACCENT_FOLDED = setOf("fr", "af", "pl")
 
+    /**
+     * Languages whose alphabet has two letters i — dotted `i İ` and dotless `ı I` — so that the capital
+     * of `i` is not `I`. A plain lowercase turns `İlham` into `i̇lham` (an i and a combining dot) and
+     * `Irak` into `irak`, neither of which is what the same word typed in lowercase folds to; the names
+     * starting with İ, which are most of the capitalised words Azerbaijani has, could then be found only
+     * when typed with their capital.
+     *
+     * Azerbaijani only. Turkish has the same alphabet, but its downloaded context tables were lowercased
+     * the plain way and are looked up under these keys.
+     */
+    private val DOTTED_I = setOf("az")
+    private val DOTTED_I_LOCALE = java.util.Locale.forLanguageTag("az")
+
     /** Whether [lang] is one of [ACCENT_FOLDED] — the languages whose spellings differ by accents alone. */
     fun foldsAccents(lang: String): Boolean = lang in ACCENT_FOLDED
 
@@ -86,8 +99,9 @@ object DictFold {
      * Without that, a word learned before the change is filed under a key nothing asks for any more.
      *
      * 1: Polish starts folding its accents (issue #451).
+     * 2: Azerbaijani lowercases by its own alphabet ([DOTTED_I]).
      */
-    const val REVISION = 1
+    const val REVISION = 2
 
     /**
      * Whether [lang] folds to something other than its lowercase form. Callers use this to skip folded
@@ -103,6 +117,7 @@ object DictFold {
     fun foldKey(lang: String, word: String): String = when {
         lang in ARABIC_SCRIPT -> foldArabic(word)
         lang in ACCENT_FOLDED -> foldAccents(word)
+        lang in DOTTED_I -> word.lowercase(DOTTED_I_LOCALE)
         else -> word.lowercase()
     }
 
