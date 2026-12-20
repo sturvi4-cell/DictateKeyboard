@@ -56,9 +56,21 @@ class VoiceOnlyModeTest {
 
     @Test
     fun `the mode can only be entered with a button to hand over to`() {
-        assertTrue(VoiceOnlyMode.canTakeOver(buttonEnabled = true, serviceRunning = true))
-        assertFalse(VoiceOnlyMode.canTakeOver(buttonEnabled = false, serviceRunning = true))
-        assertFalse(VoiceOnlyMode.canTakeOver(buttonEnabled = true, serviceRunning = false))
+        val text = InputType.TYPE_CLASS_TEXT
+        assertTrue(VoiceOnlyMode.canTakeOver(buttonEnabled = true, serviceRunning = true, inputType = text))
+        assertFalse(VoiceOnlyMode.canTakeOver(buttonEnabled = false, serviceRunning = true, inputType = text))
+        assertFalse(VoiceOnlyMode.canTakeOver(buttonEnabled = true, serviceRunning = false, inputType = text))
+    }
+
+    @Test
+    fun `the mode is not offered in a password field, where the keyboard would stay`() {
+        assertFalse(
+            VoiceOnlyMode.canTakeOver(
+                buttonEnabled = true,
+                serviceRunning = true,
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD,
+            ),
+        )
     }
 
     @Test

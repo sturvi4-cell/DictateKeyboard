@@ -92,16 +92,17 @@ object VoiceOnlyMode {
     ): Boolean = showWhen.keyboardRequired && !hidesKeyboardNow(context, prefs, appPackage)
 
     /**
-     * Whether the mode can be entered at all, i.e. whether there is a floating button to hand over to.
-     * The keyboard's own "hide keyboard" chip is only offered while this holds.
+     * Whether switching the mode on would hide the keyboard that is open on a field with [inputType]:
+     * there is a floating button to hand over to, and the field is not a password. The keyboard's own
+     * "hide keyboard" chip is only offered while this holds, so it is never a chip that does nothing.
      */
-    fun canTakeOver(buttonEnabled: Boolean, serviceRunning: Boolean): Boolean = hidesKeyboard(
+    fun canTakeOver(buttonEnabled: Boolean, serviceRunning: Boolean, inputType: Int): Boolean = hidesKeyboard(
         modeOn = true,
         buttonEnabled = buttonEnabled,
         serviceRunning = serviceRunning,
         deviceLocked = false,
         allowedInApp = true,
-        secureField = false,
+        secureField = isSecureInputType(inputType),
     )
 
     /**

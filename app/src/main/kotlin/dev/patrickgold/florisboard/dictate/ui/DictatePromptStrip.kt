@@ -59,6 +59,7 @@ import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.jetpref.datastore.model.collectAsState
 import dev.patrickgold.florisboard.dictate.DictateController
+import dev.patrickgold.florisboard.editorInstance
 import dev.patrickgold.florisboard.dictate.VoiceOnlyMode
 import dev.patrickgold.florisboard.dictate.overlay.DictateAccessibilityService
 import dev.patrickgold.florisboard.dictate.data.prompts.PromptIcon
@@ -205,8 +206,11 @@ fun DictatePromptRow(
     // while there is a button to hand over to; the way back is the button's hold menu.
     val floatingButtonEnabled by prefs.dictate.floatingButtonEnabled.collectAsState()
     val floatingButtonRunning by DictateAccessibilityService.running.collectAsState()
+    // Not in a password field: the keyboard stays there, so the chip would seem to do nothing.
+    val editorInstance by context.editorInstance()
+    val editorInfo by editorInstance.activeInfoFlow.collectAsState()
     val voiceOnlyChip: @Composable () -> Unit = {
-        if (VoiceOnlyMode.canTakeOver(floatingButtonEnabled, floatingButtonRunning)) {
+        if (VoiceOnlyMode.canTakeOver(floatingButtonEnabled, floatingButtonRunning, editorInfo.inputAttributes.raw)) {
             DictatePromptChip(
                 icon = Icons.Default.KeyboardHide,
                 text = stringRes(R.string.dictate__voice_only_hide_keyboard),
