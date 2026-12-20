@@ -51,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -72,6 +73,37 @@ import org.florisboard.lib.compose.stringRes
 import org.florisboard.lib.snygg.ui.SnyggIcon
 import org.florisboard.lib.snygg.ui.SnyggRow
 import org.florisboard.lib.snygg.ui.SnyggText
+
+/**
+ * Personal fork: the size of a chip in the always-on prompt row, in one place for every chip in it.
+ *
+ * The chips are icons only, and were about 55 dp apart: most of that was air. They are now about 30 dp
+ * apart, so close to twice as many fit before the row scrolls. What makes a chip easy to hit is kept: its
+ * height, which fills the row, and an icon of the same size as before.
+ */
+private object PromptRowChip {
+    val iconSize = 18.dp
+
+    /** Beside the icon, inside the pill. The theme's own padding is already around it. */
+    val iconSidePadding = 1.dp
+
+    /** Only height: the pill is as tall as the row lets it be, which is what a thumb aims at. */
+    val tapPadding = PaddingValues(vertical = 5.dp)
+
+    /**
+     * The theme puts a margin around every tile, which left a wide gap between two chips. Part of it is
+     * given back on each side, leaving a narrow gap.
+     */
+    private val trimmedMargin = 3.dp
+
+    val modifier: Modifier = Modifier.layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        val trim = trimmedMargin.roundToPx()
+        layout((placeable.width - 2 * trim).coerceAtLeast(0), placeable.height) {
+            placeable.place(-trim, 0)
+        }
+    }
+}
 
 /** Matches the themed `smartbar-action-tile` shape (`rounded-corner(20%)`) for the highlight ring. */
 private val ChipShape = RoundedCornerShape(percent = 20)
@@ -140,15 +172,15 @@ fun DictatePromptRow(
     val livePromptActive by DictateController.livePromptActive.collectAsState()
     val isCapturing = dictateState is DictateController.UiState.Recording ||
         dictateState is DictateController.UiState.Transcribing
-    // Slightly taller than the Smartbar and with a touch of vertical padding inside each chip, so the
-    // always-on row gives the prompt buttons a more comfortable hit area than the compact Smartbar.
-    val rowChipPadding = PaddingValues(horizontal = 2.dp, vertical = 5.dp)
+    // Every chip in this row takes its size from [PromptRowChip], so they stay one size.
 
     val liveChip: @Composable () -> Unit = {
         DictateLivePromptChip(
             onClick = { DictateController.startLivePrompt(context) },
-            modifier = Modifier.padding(horizontal = 1.5.dp),
-            tapPadding = rowChipPadding,
+            modifier = PromptRowChip.modifier,
+            tapPadding = PromptRowChip.tapPadding,
+            iconSize = PromptRowChip.iconSize,
+            iconOnlySidePadding = PromptRowChip.iconSidePadding,
             // Compact row: show only the voice icon to leave more width for the saved-prompt chips.
             iconOnly = true,
             // Accent-highlight it while its recording runs (tap again to stop — startLivePrompt toggles).
@@ -176,8 +208,10 @@ fun DictatePromptRow(
                 inputFeedbackController.keyPress()
                 DictateController.cycleSpeakerGender()
             },
-            modifier = Modifier.padding(horizontal = 1.5.dp),
-            tapPadding = rowChipPadding,
+            modifier = PromptRowChip.modifier,
+            tapPadding = PromptRowChip.tapPadding,
+            iconSize = PromptRowChip.iconSize,
+            iconOnlySidePadding = PromptRowChip.iconSidePadding,
             highlighted = gender.isNotEmpty(),
             iconOnly = true,
         )
@@ -196,8 +230,10 @@ fun DictatePromptRow(
                 inputFeedbackController.keyPress()
                 DictateController.toggleFormattingGenderOnly()
             },
-            modifier = Modifier.padding(horizontal = 1.5.dp),
-            tapPadding = rowChipPadding,
+            modifier = PromptRowChip.modifier,
+            tapPadding = PromptRowChip.tapPadding,
+            iconSize = PromptRowChip.iconSize,
+            iconOnlySidePadding = PromptRowChip.iconSidePadding,
             highlighted = formattingGenderOnly,
             iconOnly = true,
         )
@@ -218,8 +254,10 @@ fun DictatePromptRow(
                     inputFeedbackController.keyPress()
                     DictateController.setVoiceOnlyMode(true)
                 },
-                modifier = Modifier.padding(horizontal = 1.5.dp),
-                tapPadding = rowChipPadding,
+                modifier = PromptRowChip.modifier,
+                tapPadding = PromptRowChip.tapPadding,
+                iconSize = PromptRowChip.iconSize,
+                iconOnlySidePadding = PromptRowChip.iconSidePadding,
                 iconOnly = true,
             )
         }
@@ -241,8 +279,10 @@ fun DictatePromptRow(
                 }
             },
             onLongClick = { editPromptInSettings(prompt) },
-            modifier = Modifier.padding(horizontal = 1.5.dp),
-            tapPadding = rowChipPadding,
+            modifier = PromptRowChip.modifier,
+            tapPadding = PromptRowChip.tapPadding,
+            iconSize = PromptRowChip.iconSize,
+            iconOnlySidePadding = PromptRowChip.iconSidePadding,
             highlighted = pending.any { it.id == prompt.id },
             // Personal fork: the row shows icons only, the name stays as the accessibility label.
             iconOnly = true,
@@ -328,6 +368,8 @@ internal fun DictatePromptChip(
     iconOnly: Boolean = false,
     // Personal fork: a small second glyph in the icon's corner (the mic on the voice-translate chip).
     badge: ImageVector? = null,
+    // Room on each side of the icon of an icon-only chip; the always-on row packs its chips tighter.
+    iconOnlySidePadding: Dp = 7.dp,
 ) {
     val prefs by FlorisPreferenceStore
     val accent by prefs.theme.accentColor.collectAsState() // follows the user's keyboard accent.
@@ -350,7 +392,7 @@ internal fun DictatePromptChip(
             .padding(tapPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(modifier = Modifier.then(if (iconOnly) Modifier.padding(horizontal = 7.dp) else Modifier)) {
+        Box(modifier = Modifier.then(if (iconOnly) Modifier.padding(horizontal = iconOnlySidePadding) else Modifier)) {
             SnyggIcon(
                 elementName = "${FlorisImeUi.SmartbarActionTile.elementName}-icon",
                 imageVector = icon,
@@ -398,8 +440,10 @@ internal fun DictateLivePromptChip(
     tapPadding: PaddingValues = PaddingValues(0.dp),
     iconOnly: Boolean = false,
     highlighted: Boolean = false,
+    iconOnlySidePadding: Dp = 7.dp,
 ) {
     DictatePromptChip(
+        iconOnlySidePadding = iconOnlySidePadding,
         icon = Icons.Default.RecordVoiceOver,
         text = stringRes(R.string.quick_action__dictate_live_prompt),
         onClick = onClick,
