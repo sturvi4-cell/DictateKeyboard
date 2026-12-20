@@ -29,6 +29,7 @@ import dev.patrickgold.florisboard.dictate.DictateFloatingButtonShowWhen
 import dev.patrickgold.florisboard.dictate.DictateLongformMode
 import dev.patrickgold.florisboard.dictate.audio.AudioSpeedUp
 import dev.patrickgold.florisboard.dictate.audio.DictateAudioSource
+import dev.patrickgold.florisboard.dictate.audio.DictateMicInput
 import dev.patrickgold.florisboard.dictate.provider.ProviderRegistry
 import dev.patrickgold.florisboard.dictate.DictateFloatingButtonSize
 import dev.patrickgold.florisboard.dictate.DictateLegacyLayout
@@ -426,10 +427,12 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "dictate__audio_focus",
             default = true,
         )
-        // Route recording through a connected Bluetooth (SCO) microphone when available.
-        val useBluetoothMic = boolean(
-            key = "dictate__use_bluetooth_mic",
-            default = false,
+        // Personal fork: which microphone a recording listens to — Android's own choice, the phone, or a
+        // headset (DictateMicInput). Replaces the boolean `dictate__use_bluetooth_mic`, which migrate()
+        // carries over: on was "headset".
+        val micInput = enum(
+            key = "dictate__mic_input",
+            default = DictateMicInput.AUTO,
         )
         // Which audio source the recorder captures from (issue #62). Default keeps the device MIC
         // (current behavior); VOICE_RECOGNITION/UNPROCESSED skip phone audio processing that can hurt
@@ -692,6 +695,13 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         )
         val floatingButtonMenuSettings = boolean(
             key = "dictate__floating_button_menu_settings",
+            default = false,
+        )
+        // Personal fork: "voice only". The keyboard stays the selected input method but is not drawn, so a
+        // text field brings up the floating button alone. Whether it applies at a given moment is decided
+        // by VoiceOnlyMode, which lets the keyboard through whenever the button cannot take over.
+        val voiceOnlyMode = boolean(
+            key = "dictate__voice_only_mode",
             default = false,
         )
         // --- Output behavior (roadmap section 10) ------------------------------------------------
@@ -1005,6 +1015,12 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         val speakerGender = string(
             key = "dictate__speaker_gender",
             default = "",
+        )
+        // Personal fork, an experiment: the formatting pass after a recording changes nothing but the
+        // speaker's gender (FormattingPass.GENDER_ONLY), to hear what the transcription is like by itself.
+        val formattingGenderOnly = boolean(
+            key = "dictate__formatting_gender_only",
+            default = false,
         )
         val voiceTranslateLive = boolean(
             key = "dictate__voice_translate_live",
@@ -2140,6 +2156,15 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
                     type = PreferenceType.string(),
                     key = "dictate__floating_button_show_when",
                     rawValue = DictateFloatingButtonShowWhen.fromShowWithDictateKeyboard(entry.rawValue).name,
+                )
+            }
+
+            // Personal fork: the "Bluetooth microphone" switch became the headset entry of micInput.
+            "dictate__use_bluetooth_mic" -> {
+                entry.transform(
+                    type = PreferenceType.string(),
+                    key = "dictate__mic_input",
+                    rawValue = DictateMicInput.fromUseBluetoothMic(entry.rawValue).name,
                 )
             }
 

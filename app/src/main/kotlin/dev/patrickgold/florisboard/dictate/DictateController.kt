@@ -43,6 +43,7 @@ import dev.patrickgold.florisboard.dictate.audio.AudioLevelSmoother
 import dev.patrickgold.florisboard.dictate.audio.AudioEncode
 import dev.patrickgold.florisboard.dictate.audio.AudioSpeedUp
 import dev.patrickgold.florisboard.dictate.audio.BluetoothMicRouter
+import dev.patrickgold.florisboard.dictate.audio.DictateMicInput
 import dev.patrickgold.florisboard.dictate.audio.LiveSpeechSplitter
 import dev.patrickgold.florisboard.dictate.audio.SmartTurnModel
 import dev.patrickgold.florisboard.dictate.audio.Pcm16Resampler
@@ -1077,6 +1078,14 @@ object DictateController {
         scope.launch { prefs.dictate.activeInputLanguage.set(next.code) }
     }
 
+    /**
+     * Personal fork: switches voice-only mode, from the keyboard's chip and from the floating button's
+     * menu. Only the stored switch; whether it applies right now is [VoiceOnlyMode]'s answer.
+     */
+    fun setVoiceOnlyMode(on: Boolean) {
+        scope.launch { prefs.dictate.voiceOnlyMode.set(on) }
+    }
+
     /** Sets the active dictation language explicitly (from the recording bar's language picker). */
     fun setLanguage(code: String) {
         scope.launch { prefs.dictate.activeInputLanguage.set(code) }
@@ -1756,7 +1765,7 @@ object DictateController {
                 // disabled) before the realtime session / request reads it.
                 reconcileActiveLanguage()
                 requestAudioFocusIfEnabled(appContext)
-                val audioSource = setupBluetoothIfEnabled(appContext)
+                val route = resolveCaptureRoute(appContext)
                 // Long-form segmented dictation (#170): transcribe cut segments in the background while
                 // recording continues. Off for realtime / live-prompt / system voice input / multimodal (see the gate).
                 val segmented = isSegmentedMode(appContext)
@@ -1789,9 +1798,9 @@ object DictateController {
                     stale.cancel()
                 }
                 recorder = RecordingController(appContext).also {
-                    it.start(audioSource, pcmSink, onCaptureLost = { reason ->
+                    it.start(route.source, pcmSink, onCaptureLost = { reason ->
                         onCaptureRouteLost(appContext, reason)
-                    }, startRequestedAt = startRequestedAt)
+                    }, startRequestedAt = startRequestedAt, preferredDevice = route.device)
                 }
                 Log.i(
                     LATENCY_LOG_TAG,
@@ -5155,6 +5164,37 @@ object DictateController {
         else -> null
     }
 
+    /** Personal fork: which formatting pass follows a recording; the rule itself is [FormattingPass.of]. */
+    private fun formattingPass(): FormattingPass = FormattingPass.of(
+        genderOnly = prefs.dictate.formattingGenderOnly.get(),
+        autoFormatting = prefs.dictate.autoFormattingEnabled.get(),
+        genderSet = genderInstruction() != null,
+    )
+
+    /**
+     * The request the formatting pass sends for [text], or null when there is no pass. The one place the
+     * prompt is chosen: the full rules with the user's instruction and the gender, or the gender alone.
+     */
+    private fun formattingRequest(text: String): String? {
+        // Hint the model with the readable language name ("German"), or "unknown" for auto-detect.
+        val languageName = DictateLanguages.englishNameFor(prefs.dictate.activeInputLanguage.get())
+        return when (formattingPass()) {
+            FormattingPass.NONE -> null
+            FormattingPass.FULL -> DictatePromptDefaults.buildAutoFormattingPrompt(
+                languageName, text, withGender(DictatePromptDefaults.userInstructionOf(systemPrompt())),
+            )
+            FormattingPass.GENDER_ONLY -> genderInstruction()?.let {
+                DictatePromptDefaults.buildGenderOnlyPrompt(it, languageName, text)
+            }
+        }
+    }
+
+    /** Personal fork: flips the formatting pass between the full one and "gender only" (the prompt row's chip). */
+    fun toggleFormattingGenderOnly() {
+        val next = !prefs.dictate.formattingGenderOnly.get()
+        scope.launch { prefs.dictate.formattingGenderOnly.set(next) }
+    }
+
     /** The user's own rewording instruction plus the gender one, for wherever the former goes. */
     private fun withGender(instruction: String?): String? =
         listOfNotNull(instruction?.takeIf { it.isNotBlank() }, genderInstruction()).joinToString("\n\n").ifBlank { null }
@@ -5285,20 +5325,18 @@ object DictateController {
 
         // 1) Auto-formatting (spoken cues → Markdown). Low-level prompt, no be-precise suffix.
         // Personal fork: a chosen speaker gender runs this pass too, so the gender is fixed on every dictation.
-        val formattingPass = prefs.dictate.autoFormattingEnabled.get() || genderInstruction() != null
-        if (formattingPass && !canReword) noteSkippedRewording(context)
-        if (canReword && formattingPass) {
+        // Which pass, and with which prompt, is [formattingRequest]'s answer; null is no pass at all.
+        val formatPrompt = formattingRequest(text)
+        if (formatPrompt != null && !canReword) noteSkippedRewording(context)
+        if (canReword && formatPrompt != null) {
             _state.value = UiState.Rewording(context.getString(R.string.dictate__status_formatting))
-            // Hint the model with the readable language name ("German"), or "unknown" for auto-detect.
-            val languageName = DictateLanguages.englishNameFor(prefs.dictate.activeInputLanguage.get())
-            val formatPrompt = DictatePromptDefaults.buildAutoFormattingPrompt(
-                languageName, text, withGender(DictatePromptDefaults.userInstructionOf(systemPrompt())),
-            )
             val formatted = rewordOrKeep(text) { requestRewordRaw(formatPrompt) }
             // Safety net (#124): on (near-)empty input the model sometimes echoes the formatting prompt
             // itself instead of returning nothing. If the result looks like that prompt, discard it and keep
             // the original text — the master prompt must never land in the field.
-            text = if (formatted.isBlank() || DictatePromptDefaults.looksLikeAutoFormattingPrompt(formatted)) {
+            text = if (formatted.isBlank() || DictatePromptDefaults.looksLikeAutoFormattingPrompt(formatted) ||
+                DictatePromptDefaults.looksLikeGenderOnlyPrompt(formatted)
+            ) {
                 text
             } else {
                 formatted
@@ -5457,7 +5495,7 @@ object DictateController {
      */
     private fun rewordingWillFollow(): Boolean =
         prefs.dictate.rewordingEnabled.get() &&
-            (prefs.dictate.autoFormattingEnabled.get() || genderInstruction() != null ||
+            (formattingPass() != FormattingPass.NONE ||
                 _prompts.value.any { it.autoApply && it.snippetBody() == null })
 
     /**
@@ -5551,7 +5589,9 @@ object DictateController {
         // Formatting/rewording is folded in only when the user has rewording enabled (mirrors
         // postProcessTranscript's gating), so single-call output matches the two-call output.
         if (prefs.dictate.rewordingEnabled.get()) {
-            if (prefs.dictate.autoFormattingEnabled.get()) {
+            // Personal fork: in "gender only" the formatting rules stay out here as well ([FormattingPass]).
+            val formattingRules = formattingPass().appliesFormattingRules(prefs.dictate.autoFormattingEnabled.get())
+            if (formattingRules) {
                 parts.add(DictatePromptDefaults.AUTO_FORMATTING_PROMPT)
             }
             // Snippets stay out: they are no instruction, and [appendAutoApplySnippets] adds them to the
@@ -5562,7 +5602,7 @@ object DictateController {
             autoApply.forEach { p -> p.prompt?.takeIf { it.isNotBlank() }?.let { parts.add(it) } }
             // The user's own rewording instruction goes wherever the two-call path would have sent a rewording
             // request (#497), so only with something folded in above.
-            if (prefs.dictate.autoFormattingEnabled.get() || autoApply.isNotEmpty()) {
+            if (formattingRules || autoApply.isNotEmpty()) {
                 DictatePromptDefaults.userInstructionOf(systemPrompt())?.let { parts.add(it) }
             }
             genderInstruction()?.let { parts.add(it) }
@@ -5682,19 +5722,62 @@ object DictateController {
         am.requestAudioFocus(request)
     }
 
-    private suspend fun setupBluetoothIfEnabled(context: Context): Int {
-        // Non-Bluetooth path uses the user's chosen audio source (issue #62); Bluetooth SCO always needs
-        // VOICE_COMMUNICATION. If BT is requested but can't be activated, fall back to the chosen source.
+    /** Where a recording listens: the audio source, and the input device it is pinned to, if any. */
+    private data class CaptureRoute(val source: Int, val device: AudioDeviceInfo?)
+
+    /** Whether the "no headset" notice was already shown for the current [DictateMicInput.HEADSET] choice. */
+    private var headsetMissingNoted = false
+
+    /**
+     * Decides which microphone a recording listens to. **The one place that does**: every recording —
+     * keyboard or floating button, batch or real-time, and a handover after a lost device (#411) — gets
+     * its route here, from the user's [DictateMicInput].
+     *
+     * A Bluetooth headset is reached by opening a communication link ([BluetoothMicRouter]), which needs
+     * VOICE_COMMUNICATION; it is released in [cleanupAudioRouting]. Everything else keeps the user's
+     * chosen audio source (issue #62) and, where the choice names a device, pins the recorder to it.
+     */
+    private suspend fun resolveCaptureRoute(context: Context): CaptureRoute {
+        val choice = prefs.dictate.micInput.get()
         val localSource = prefs.dictate.audioInputSource.get().resolve(context)
-        if (!prefs.dictate.useBluetoothMic.get()) {
-            logAudioRoute("off", localSource)
-            return localSource
+        if (choice.wantsBluetooth) {
+            val router = BluetoothMicRouter(context).also { btRouter = it }
+            if (router.activate()) {
+                headsetMissingNoted = false
+                logAudioRoute("active", MediaRecorder.AudioSource.VOICE_COMMUNICATION)
+                return CaptureRoute(MediaRecorder.AudioSource.VOICE_COMMUNICATION, null)
+            }
         }
-        val router = BluetoothMicRouter(context).also { btRouter = it }
-        val activated = router.activate()
-        val source = if (activated) MediaRecorder.AudioSource.VOICE_COMMUNICATION else localSource
-        logAudioRoute(if (activated) "active" else "unavailable", source)
-        return source
+        val inputs = runCatching {
+            (context.getSystemService(Context.AUDIO_SERVICE) as AudioManager)
+                .getDevices(AudioManager.GET_DEVICES_INPUTS).toList()
+        }.getOrDefault(emptyList())
+        val type = choice.preferredDeviceType(inputs.map { it.type })
+        val device = inputs.firstOrNull { it.type == type }
+        if (choice == DictateMicInput.HEADSET) {
+            if (device != null) {
+                headsetMissingNoted = false
+            } else if (!headsetMissingNoted) {
+                // Said once, not on every recording: the choice stays, and the headset may simply be off.
+                headsetMissingNoted = true
+                Toast.makeText(context, R.string.dictate__mic_input_no_headset, Toast.LENGTH_SHORT).show()
+            }
+        }
+        logAudioRoute(
+            when {
+                !choice.wantsBluetooth -> "off"
+                else -> "unavailable"
+            } + " mic=$choice pinned=${device?.type}",
+            localSource,
+        )
+        return CaptureRoute(localSource, device)
+    }
+
+    /** Personal fork: moves the microphone choice one step on (the prompt row's chip). */
+    fun cycleMicInput() {
+        val next = prefs.dictate.micInput.get().next()
+        headsetMissingNoted = false
+        scope.launch { prefs.dictate.micInput.set(next) }
     }
 
     /**
@@ -5816,8 +5899,9 @@ object DictateController {
             // route the dictation should continue on.
             btRouter?.deactivate()
             btRouter = null
-            val source = runCatching { setupBluetoothIfEnabled(appContext) }.getOrNull()
-            val continued = source != null && activeRecorder.swapSource(source)
+            val route = runCatching { resolveCaptureRoute(appContext) }.getOrNull()
+            val source = route?.source
+            val continued = route != null && activeRecorder.swapSource(route.source, route.device)
             if (continued) routeSwaps++
             // A handover is invisible by design — a short gap and the dictation goes on — which also makes
             // it impossible to tell from "nothing happened" when testing it. The audio source is a

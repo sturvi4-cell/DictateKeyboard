@@ -95,6 +95,7 @@ import dev.patrickgold.florisboard.dictate.DictateLegacyLayout
 import dev.patrickgold.florisboard.dictate.DictateRecordingAnimation
 import dev.patrickgold.florisboard.dictate.audio.AudioSpeedUp
 import dev.patrickgold.florisboard.dictate.audio.DictateAudioSource
+import dev.patrickgold.florisboard.dictate.audio.DictateMicInput
 import dev.patrickgold.florisboard.dictate.audio.SmartTurnModel
 import dev.patrickgold.florisboard.dictate.provider.LocalModelCatalog
 import dev.patrickgold.florisboard.dictate.provider.LocalModelDownloads
@@ -368,12 +369,18 @@ fun DictateRecordingScreen() = FlorisScreen {
             title = stringRes(R.string.dictate__audio_focus_title),
             summary = stringRes(R.string.dictate__audio_focus_summary),
         )
-        SwitchPreference(
-            prefs.dictate.useBluetoothMic,
+        // Personal fork: which microphone, the same choice as the prompt row's chip. It took the place of
+        // the "Bluetooth microphone" switch, which is its headset entry.
+        ListPreference(
+            prefs.dictate.micInput,
             icon = Icons.Default.Bluetooth,
-            modifier = Modifier.settingsSearchAnchor("dictate__bluetooth_mic_title"),
-            title = stringRes(R.string.dictate__bluetooth_mic_title),
-            summary = stringRes(R.string.dictate__bluetooth_mic_summary),
+            modifier = Modifier.settingsSearchAnchor("dictate__mic_input_title"),
+            title = stringRes(R.string.dictate__mic_input_title),
+            entries = listPrefEntries {
+                entry(DictateMicInput.AUTO, stringRes(R.string.dictate__mic_input_auto))
+                entry(DictateMicInput.PHONE, stringRes(R.string.dictate__mic_input_phone))
+                entry(DictateMicInput.HEADSET, stringRes(R.string.dictate__mic_input_headset))
+            },
         )
         ListPreference(
             prefs.dictate.audioInputSource,

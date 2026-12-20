@@ -59,6 +59,7 @@ import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.dictate.DictateController
 import dev.patrickgold.florisboard.dictate.DictateLanguages
 import dev.patrickgold.florisboard.dictate.DictateScreenAwake
+import dev.patrickgold.florisboard.dictate.VoiceOnlyMode
 import dev.patrickgold.florisboard.dictate.importer.TranscribeShareActivity
 import dev.patrickgold.florisboard.dictate.recognition.RecognitionBridge
 import dev.patrickgold.florisboard.dictate.DictateFloatingButtonDesign
@@ -78,6 +79,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -323,7 +327,10 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
                 RecognitionBridge.active,
                 DictateAccessibilityService.screenOn,
                 allowedInApp,
-            ) { emission, recogActive, screenOn, appAllowed ->
+                // Personal fork: carries no value of its own. It only makes the rule below be asked again
+                // when voice-only mode, or anything it depends on, has changed.
+                VoiceOnlyMode.changes(prefs),
+            ) { emission, recogActive, screenOn, appAllowed, _ ->
                 Surroundings(emission, recogActive, screenOn, appAllowed)
             }.collect { (emission, recogActive, screenOn, appAllowed) ->
                 val (inputs, design, size, imeVisible, accent) = emission
@@ -347,7 +354,13 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
                 val show = BubbleVisibility.shouldShow(
                     enabled = enabled,
                     focused = focused,
-                    keyboardRequired = showWhen.keyboardRequired,
+                    // Personal fork: in voice-only mode no keyboard is coming, so a field counts without one.
+                    keyboardRequired = VoiceOnlyMode.fieldWaitsForKeyboard(
+                        showWhen = showWhen,
+                        context = context,
+                        prefs = prefs,
+                        appPackage = DictateAccessibilityService.foregroundPackage.value,
+                    ),
                     keyboardShown = imeVisible,
                     state = state,
                     hiddenByOwnKeyboard = hiddenByOwnKeyboard,
@@ -441,6 +454,7 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
             windowManager.addView(view, lp)
             added = true
         }
+        _shown.value = added
     }
 
     private fun hide() {
@@ -450,6 +464,7 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
         val view = rootView
         if (added && view != null) runCatching { windowManager.removeView(view) }
         added = false
+        _shown.value = false
         val visual = skin?.root
         if (visualAdded && visual != null) runCatching { windowManager.removeView(visual) }
         visualAdded = false
@@ -994,6 +1009,27 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
             topMargin = m
             bottomMargin = m
         })
+        // Personal fork: voice-only mode, always the first row and not one of the optional entries above —
+        // while the keyboard is hidden this row is the way back to it. Offered only where it means
+        // something: Dictate is the selected keyboard, or the mode is on and has to be reachable.
+        val voiceOnly = prefs.dictate.voiceOnlyMode.get()
+        if (voiceOnly || DictateAccessibilityService.dictateKeyboardActive.value) {
+            list.addView(
+                menuItem(
+                    context.getString(
+                        if (voiceOnly) R.string.dictate__voice_only_show_keyboard
+                        else R.string.dictate__voice_only_hide_keyboard,
+                    ),
+                    if (voiceOnly) R.drawable.ic_dictate_keyboard_show else R.drawable.ic_dictate_keyboard_hide,
+                    bold = false,
+                ) {
+                    hidePromptMenu()
+                    DictateController.setVoiceOnlyMode(!voiceOnly)
+                },
+                rowParams(),
+            )
+            divider()
+        }
         actions.forEach { action ->
             if (action == BubbleMenuAction.LANGUAGE) {
                 // The languages the user dictates in, as the keyboard's language chip lists them on a long
@@ -3220,7 +3256,15 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
         }
     }
 
-    private companion object {
+    companion object {
+        private val _shown = MutableStateFlow(false)
+
+        /**
+         * Whether the button is on screen. The keyboard reads it in voice-only mode, to notice a field
+         * the button never came up for and show itself there after all.
+         */
+        val shown: StateFlow<Boolean> = _shown.asStateFlow()
+
         private const val ERROR_HOLD_MS = 1800L
         private const val SUCCESS_HOLD_MS = 1700L
         private const val TICK_MS = 50L
