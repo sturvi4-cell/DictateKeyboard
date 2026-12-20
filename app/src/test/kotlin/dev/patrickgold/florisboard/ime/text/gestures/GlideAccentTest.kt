@@ -50,183 +50,29 @@ import kotlin.test.assertTrue
  * checkout. [measureAccentedWordsAcrossLanguages] runs whole dictionaries from `tools/glide-dict/dist/`
  * and skips when they are not there, like [dev.patrickgold.florisboard.ime.nlp.latin.FrenchElisionEvalTest].
  */
+private typealias Board = GlideStand.Board
+private typealias FixedVocabulary = GlideStand.FixedVocabulary
+
 class GlideAccentTest {
 
-    private companion object {
-        const val ASSETS = "app/src/main/assets/ime/keyboard"
-        const val WIDTH = 1080f
-        const val ROW_HEIGHT = 140f
-        const val TRACE_STEP = 12f
-    }
+    private fun repoFile(relative: String) = GlideStand.repoFile(relative)
 
-    private fun repoFile(relative: String): File? {
-        var dir = File(".").absoluteFile
-        repeat(5) {
-            val candidate = File(dir, relative)
-            if (candidate.exists()) return candidate
-            dir = dir.parentFile ?: return null
-        }
-        return null
-    }
-
-    private fun json(relative: String): JsonElement =
-        Json.parseToJsonElement(requireNotNull(repoFile(relative)) { "missing asset $relative" }.readText())
-
-    /** Lower and upper code of a layout or popup entry; null for anything that is not a plain key. */
-    private fun codesOf(entry: JsonElement?): Pair<Int, Int>? {
-        val obj = entry as? JsonObject ?: return null
-        return when (obj["$"]?.jsonPrimitive?.content) {
-            "case_selector" -> {
-                val lower = codesOf(obj["lower"])?.first ?: return null
-                val upper = codesOf(obj["upper"])?.first ?: return null
-                lower to upper
-            }
-            null, "auto_text_key", "text_key" -> {
-                val code = obj["code"]?.jsonPrimitive?.int ?: return null
-                if (code <= 0) null else code to Character.toUpperCase(code)
-            }
-            else -> null
-        }
-    }
-
-    private fun data(code: Int) = TextKeyData(type = KeyType.CHARACTER, code = code, label = String(Character.toChars(code)))
-
-    private class Board(val keys: List<TextKey>, val locale: Locale, val subtype: Subtype) {
-        /** The key printed with [letter], if the layout has one. */
-        fun ownKey(letter: Char): TextKey? = keys.firstOrNull { it.glideCode() == letter.code }
-
-        /** Where a typist goes for [letter] when nobody tells them otherwise. */
-        fun naturalKey(letter: Char): TextKey? {
-            val lower = letter.toString().lowercase(locale).first()
-            ownKey(lower)?.let { return it }
-            val base = Normalizer.normalize(lower.toString(), Normalizer.Form.NFD)[0]
-            if (base != lower) ownKey(base)?.let { return it }
-            return keys.firstOrNull { key ->
-                (listOfNotNull(key.computedPopups.main) + key.computedPopups.relevant).any { popup ->
-                    String(Character.toChars(popup.code)).lowercase(locale).first() == lower
-                }
-            }
-        }
-    }
-
-    /**
-     * The layout's letter rows, a shift and a delete key on the third row and a space bar below, laid out on a
-     * 1080 px wide keyboard the way the emulator draws it, with the language's popups on each key.
-     *
-     * [shifted] computes the popups the way the keyboard does at a sentence start, upper half of every case
-     * selector — the state the classifier often receives its keys in.
-     */
-    private fun board(layout: String, popups: String, language: String, shifted: Boolean = false): Board {
-        val locale = Locale(language)
-        val rows = json("$ASSETS/org.florisboard.layouts/layouts/characters/$layout.json").jsonArray
-        val mapping = json("$ASSETS/org.florisboard.localization/popupMappings/$popups.json")
-            .jsonObject["all"]?.jsonObject.orEmpty()
-        val keys = mutableListOf<TextKey>()
-
-        fun place(key: TextKey, left: Float, row: Int, width: Float) {
-            key.touchBounds.apply {
-                this.left = left
-                top = row * ROW_HEIGHT
-                right = left + width
-                bottom = (row + 1) * ROW_HEIGHT
-            }
-            key.visibleBounds.applyFrom(key.touchBounds).deflateBy(4f, 10f)
-            keys.add(key)
-        }
-
-        rows.forEachIndexed { r, rowElement ->
-            val entries = (rowElement as JsonArray).mapNotNull { entry -> codesOf(entry)?.let { entry to it } }
-            val withModifiers = r == rows.size - 1
-            val slots = entries.size + if (withModifiers) 3 else 0
-            val pitch = minOf(WIDTH / 10f, WIDTH / slots)
-            var x = (WIDTH - entries.size * pitch) / 2f
-            if (withModifiers) {
-                place(TextKey(TextKeyData(type = KeyType.MODIFIER, code = KeyCode.SHIFT, label = "shift")), 0f, r, x)
-                place(TextKey(TextKeyData(type = KeyType.ENTER_EDITING, code = KeyCode.DELETE, label = "delete")),
-                    WIDTH - x, r, x)
-            }
-            for ((entry, codes) in entries) {
-                val (lower, upper) = codes
-                val raw = if ((entry as JsonObject)["$"]?.jsonPrimitive?.content == "case_selector") {
-                    CaseSelector(lower = data(lower), upper = data(upper))
-                } else {
-                    data(lower)
-                }
-                val key = TextKey(raw)
-                val label = String(Character.toChars(lower))
-                (mapping[label] as? JsonObject)?.let { popup ->
-                    fun pick(e: JsonElement?) = codesOf(e)?.let { (lo, up) -> data(if (shifted) up else lo) }
-                    key.computedPopups.main = pick(popup["main"])
-                    popup["relevant"]?.jsonArray?.forEach { e -> pick(e)?.let { key.computedPopups.relevant.add(it) } }
-                }
-                place(key, x, r, pitch)
-                x += pitch
-            }
-        }
-        place(TextKey(TextKeyData(type = KeyType.CHARACTER, code = KeyCode.SPACE, label = "space")),
-            WIDTH * 0.25f, rows.size, WIDTH * 0.5f)
-
-        val subtype = Subtype.DEFAULT.copy(id = layout.hashCode().toLong(), primaryLocale = FlorisLocale.from(language))
-        return Board(keys, locale, subtype)
-    }
-
-    private class FixedVocabulary(private val freq: Map<String, Int>) : StatisticalGlideTypingClassifier.Vocabulary {
-        override fun words(subtype: Subtype) = freq.keys.toList()
-        override fun frequency(subtype: Subtype, word: String) = (freq[word] ?: 0) / 255.0
-    }
+    private fun board(layout: String, popups: String, language: String, shifted: Boolean = false) =
+        GlideStand.board(layout, popups, language, shifted)
 
     private fun classifier(board: Board, freq: Map<String, Int>) =
         StatisticalGlideTypingClassifier(FixedVocabulary(freq)).also { it.setLayout(board.keys, board.subtype) }
 
-    /**
-     * A finger's trace through [route]'s key for every letter of [word]: dense points along straight lines, a
-     * small loop on a doubled letter, and — with [random] — each key aimed at a little off its centre.
-     */
     private fun trace(
         board: Board,
         word: String,
         route: (Char) -> TextKey? = board::naturalKey,
         random: Random? = null,
-    ): List<GlideTypingGesture.Detector.Position> {
-        val out = mutableListOf<GlideTypingGesture.Detector.Position>()
-        var last: Pair<Float, Float>? = null
-        var previous: Char? = null
-        for (letter in word) {
-            val key = route(letter) ?: continue
-            val bounds = key.visibleBounds
-            val spread = 0.18f * bounds.width
-            val x = bounds.center.x + (random?.let { (it.nextFloat() * 2f - 1f) * spread } ?: 0f)
-            val y = bounds.center.y + (random?.let { (it.nextFloat() * 2f - 1f) * spread } ?: 0f)
-            val from = last
-            if (from == null) {
-                out.add(GlideTypingGesture.Detector.Position(x, y))
-            } else if (previous == letter) {
-                val r = bounds.width / 4f
-                for ((dx, dy) in listOf(r to r, r to -r, -r to -r, -r to r, 0f to 0f)) {
-                    out.add(GlideTypingGesture.Detector.Position(x + dx, y + dy))
-                }
-            } else {
-                val steps = maxOf(1, (hypot(x - from.first, y - from.second) / TRACE_STEP).toInt())
-                for (i in 1..steps) {
-                    val t = i.toFloat() / steps
-                    out.add(GlideTypingGesture.Detector.Position(
-                        from.first + (x - from.first) * t, from.second + (y - from.second) * t,
-                    ))
-                }
-            }
-            last = x to y
-            previous = letter
-        }
-        return out
-    }
+    ) = GlideStand.trace(board, word, route, random)
 
-    private fun StatisticalGlideTypingClassifier.swipe(points: List<GlideTypingGesture.Detector.Position>): List<String> {
-        clear()
-        points.forEach { addGesturePoint(it) }
-        return getSuggestions(8, true).map { it.toString() }.also { clear() }
-    }
+    private fun StatisticalGlideTypingClassifier.swipe(points: List<GlideTypingGesture.Detector.Position>) =
+        with(GlideStand) { swipe(points) }
 
-    /** Route [letter] through the key printed with [via] instead of its natural one. */
     private fun Board.via(vararg pairs: Pair<Char, Char>): (Char) -> TextKey? {
         val overrides = pairs.toMap()
         return { letter -> overrides[letter]?.let { ownKey(it) } ?: naturalKey(letter) }

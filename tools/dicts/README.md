@@ -45,6 +45,19 @@ Russian takes about ten minutes and 6 GB of memory (the context tables are count
 subtitle lines and two million sentences), Azerbaijani two minutes. Intermediate results are cached in
 `$W` as `*.pkl` and `*.runs`; delete them after changing a rule.
 
+## The typing samples
+
+`make_eval.py` writes `app/src/test/resources/typing-eval/<lang>.txt`, the running text the glide and
+autocorrect stands (`GlideEvalTest`, `AutocorrectEvalTest`) are measured on: 4,000 words per language,
+each with the two words before it, from text the dictionaries were **not** built from — the odd lines of
+the Russian subtitles (the build counts the even ones), and two further Leipzig packages:
+
+```sh
+get eval-aze_news_2020_30K $LEIPZIG/aze_news_2020_30K.tar.gz
+get eval-eng_news_2020_30K $LEIPZIG/eng_news_2020_30K.tar.gz
+python3 -I tools/dicts/make_eval.py --work "$W"
+```
+
 ## Sources and licences
 
 Each list is a set of words with a frequency rank, and each table a set of word sequences with a count —

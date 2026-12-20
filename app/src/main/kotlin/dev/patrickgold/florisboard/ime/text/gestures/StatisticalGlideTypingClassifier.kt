@@ -22,13 +22,11 @@ import dev.patrickgold.florisboard.ime.core.Subtype
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKey
 import dev.patrickgold.florisboard.nlpManager
 import java.util.*
-import java.util.concurrent.ConcurrentHashMap
-import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
+import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.pow
 import kotlin.math.sqrt
 
 /**
@@ -48,6 +46,30 @@ class StatisticalGlideTypingClassifier internal constructor(
     interface Vocabulary {
         fun words(subtype: Subtype): List<String>
         fun frequency(subtype: Subtype, word: String): Double
+    }
+
+    /**
+     * What the text before the cursor says about the word being swiped: how often each word was seen
+     * right after the last word there, and after the last two. Counts from the language's context
+     * tables; zero for a pair the tables do not have. Two of these that are equal answer alike.
+     */
+    interface FollowCounts {
+        fun afterOne(word: String): Long
+        fun afterTwo(word: String): Long
+    }
+
+    @Volatile
+    private var followCounts: FollowCounts? = null
+
+    /**
+     * Sets what is known about the words before the one being swiped; null when nothing is — the start
+     * of a sentence, or a language without context tables. Stays until set again.
+     */
+    fun setContext(follow: FollowCounts?) {
+        if (follow == followCounts) return
+        followCounts = follow
+        // The cache answers by the shape of the swipe alone.
+        lruSuggestionCache.evictAll()
     }
 
     private class NlpVocabulary(context: Context) : Vocabulary {
@@ -81,9 +103,17 @@ class StatisticalGlideTypingClassifier internal constructor(
         private const val PRUNING_LENGTH_THRESHOLD = 8.42
 
         /**
-         * describes the number of points to sample a gesture at, i.e the resolution.
+         * The number of points a gesture is sampled at, i.e. the resolution. 200 until the sampling was
+         * made exact ([Gesture.resampleInto]); a path of a dozen straight strokes is described no better
+         * by 200 points than by 64, and every candidate word pays for each of them.
          */
-        private const val SAMPLING_POINTS: Int = 200
+        private const val SAMPLING_POINTS: Int = 64
+
+        /**
+         * The number of points [SHAPE_STD] was measured over. The shape distance is a sum over the
+         * sample points, so it is scaled back to this many whatever [SAMPLING_POINTS] is.
+         */
+        private const val SHAPE_POINTS = 200f
 
         /**
          * Standard deviation of the distribution of distances between the shapes of two gestures
@@ -98,6 +128,17 @@ class StatisticalGlideTypingClassifier internal constructor(
          * un-normalized gestures and is therefore dependent on the size of the keys/keyboard.
          */
         private const val LOCATION_STD = 0.5109f
+
+        /**
+         * Standard deviation, in key widths, of how far a swipe starts and ends from the first and last
+         * letter of the word it is meant for.
+         *
+         * The two distances above are averages over the whole path, and an average hardly notices one
+         * letter more or less at the end: `был` fitted a swipe of `было` better than `было` did, because
+         * the last stroke is one key long and the rest of the path is where it should be. Where the
+         * finger was put down and where it was lifted are the two points of a swipe that are aimed.
+         */
+        internal const val END_STD = 0.7f
 
         /**
          * This is a very small cache that caches suggestions, so that they aren't recalculated e.g when releasing
@@ -215,50 +256,171 @@ class StatisticalGlideTypingClassifier internal constructor(
         }
     }
 
-    private fun unCachedGetSuggestions(maxSuggestionCount: Int): List<String> {
-        val candidates = arrayListOf<String>()
-        val candidateWeights = arrayListOf<Float>()
+    private fun unCachedGetSuggestions(maxSuggestionCount: Int): List<String> =
+        rank(matchCandidates(), maxSuggestionCount, Model.DEFAULT)
+
+    /** A word the swipe could be, with how well its path fits — before anything is known about the word. */
+    internal class Match(
+        val word: String,
+        /**
+         * How far the swipe is from the word's path, in standard deviations: by shape, with both scaled
+         * to the same size, and by where on the keyboard they lie.
+         */
+        val shape: Float,
+        val location: Float,
+        /** How far the swipe starts and ends from where the word's path does, in key widths, squared and summed. */
+        val ends: Float,
+        /** The word's stored frequency, 0..255. */
+        val frequency: Float,
+        /** Times the word was seen after the previous word, and after the previous two. */
+        val afterOne: Long = 0,
+        val afterTwo: Long = 0,
+    )
+
+    /**
+     * How the fit of a path and the likelihood of a word are weighed against each other.
+     *
+     * The stored frequency is a logarithm: [natsPerStep] of log frequency per step, 127 steps between
+     * the commonest word and the 82,000th, which are about e¹¹ apart. It used to be multiplied in as it
+     * stood, which made the commonest word of the language twice as likely as its rarest and nothing
+     * more — `и` hardly ahead of a word met once in a million — so of two words with nearly the same
+     * path the one committed was decided by a pixel. It is a prior now, in the same units as the fit.
+     *
+     * [priorWeight] below 1 because the fit is not a calibrated likelihood: the distance between two
+     * paths is summed over sample points that are far from independent.
+     */
+    internal class Model(
+        val priorWeight: Float,
+        val pairWeight: Float,
+        val tripleWeight: Float,
+        val shapeWeight: Float = 1f,
+        val locationWeight: Float = 1f,
+        val endStd: Float = END_STD,
+        val natsPerStep: Float = 11f / 127f,
+    ) {
+        /**
+         * Log likelihood of the swipe given the word, up to a constant: the logarithm of two Gaussians'
+         * product. The product itself underflows to zero for any path more than a few deviations off,
+         * and every word it did that for tied at the bottom in dictionary order — which, for a hurried
+         * swipe, could be all of them.
+         */
+        fun logMatch(match: Match): Float =
+            -0.5f * (shapeWeight * match.shape * match.shape + locationWeight * match.location * match.location +
+                match.ends / (endStd * endStd))
+
+        /**
+         * The word's likelihood before the swipe is looked at, in weighted nats.
+         *
+         * Without context it is the word's frequency. With it, the times the word was seen after the
+         * words before the cursor are added to that frequency, each such sighting worth [pairWeight]
+         * (or [tripleWeight], after both words) times one of the 82,000th word. That is the usual
+         * estimate of a word's probability in context — its count there, plus its overall frequency as
+         * the fallback for a pair never seen — with the part that is the same for every candidate left
+         * out. A word the context knows nothing about keeps exactly the score it has without context,
+         * so context can raise a word over its neighbours but never punishes one.
+         */
+        fun logPrior(match: Match): Float {
+            val unigram = exp((match.frequency - 128f) * natsPerStep)
+            return priorWeight * ln(unigram + pairWeight * match.afterOne + tripleWeight * match.afterTwo)
+        }
+
+        companion object {
+            val DEFAULT = Model(priorWeight = 0.07f, pairWeight = 300f, tripleWeight = 900f)
+        }
+    }
+
+    /** Every word left after pruning, with the fit of its best path. The expensive half of a lookup. */
+    internal fun matchCandidates(): List<Match> {
         val key = keys.firstOrNull() ?: return listOf()
         val radius = min(key.visibleBounds.height, key.visibleBounds.width)
-        var remainingWords = pruner.pruneByExtremities(gesture, this.keys)
-        val userGesture = gesture.resample(SAMPLING_POINTS)
-        val normalizedUserGesture: Gesture = userGesture.normalizeByBoxSide()
-        remainingWords = pruner.pruneByLength(gesture, remainingWords, keyMap, keys)
+        val remainingWords = pruner.prune(gesture, keyMap, keys)
+        val subtype = currentSubtype ?: return listOf()
+        val locationStd = LOCATION_STD * radius
 
+        val n = SAMPLING_POINTS
+        val userX = FloatArray(n)
+        val userY = FloatArray(n)
+        gesture.resampleInto(userX, userY)
+        val userShapeX = userX.clone()
+        val userShapeY = userY.clone()
+        normalizeByBoxSide(userShapeX, userShapeY)
+        // One pair of buffers for every candidate: a swipe is matched against thousands of words, and a
+        // fresh set of arrays for each was megabytes of garbage per swipe.
+        val wordX = FloatArray(n)
+        val wordY = FloatArray(n)
+        val box = FloatArray(3)
+
+        val follow = followCounts
+        val matches = ArrayList<Match>(remainingWords.size)
         for (word in remainingWords) {
             // A word has one ideal path per way of swiping it (a doubled letter with or without its loop, a
             // long-press letter through each key that offers it); it is as good as the best of them, and is
             // ranked once — ranking every path separately let a worse path of a word stay in the list below
             // its better one.
-            var bestMatch = 0.0f
+            var bestMatch = Float.POSITIVE_INFINITY
+            var bestShape = 0f
+            var bestLocation = 0f
+            var bestEnds = 0f
             for (idealGesture in Gesture.generateIdealGestures(word, keyMap)) {
-                val wordGesture = idealGesture.resample(SAMPLING_POINTS)
-                val normalizedGesture: Gesture = wordGesture.normalizeByBoxSide()
-                val shapeDistance = calcShapeDistance(normalizedGesture, normalizedUserGesture)
-                val locationDistance = calcLocationDistance(wordGesture, userGesture)
-                val shapeProbability = calcGaussianProbability(shapeDistance, 0.0f, SHAPE_STD)
-                val locationProbability = calcGaussianProbability(locationDistance, 0.0f, LOCATION_STD * radius)
-                bestMatch = max(bestMatch, shapeProbability * locationProbability)
+                idealGesture.resampleInto(wordX, wordY)
+                boxOf(wordX, wordY, box)
+                val scale = 1f / box[2]
+                var shapeSum = 0f
+                var locationSum = 0f
+                for (i in 0 until n) {
+                    val x = wordX[i]
+                    val y = wordY[i]
+                    val sx = (x - box[0]) * scale - userShapeX[i]
+                    val sy = (y - box[1]) * scale - userShapeY[i]
+                    shapeSum += sqrt(sx * sx + sy * sy)
+                    locationSum += abs(x - userX[i]) + abs(y - userY[i])
+                }
+                val shape = shapeSum * SHAPE_POINTS / n / SHAPE_STD
+                val location = locationSum / n / 2 / locationStd
+                val startX = (wordX[0] - userX[0]) / radius
+                val startY = (wordY[0] - userY[0]) / radius
+                val endX = (wordX[n - 1] - userX[n - 1]) / radius
+                val endY = (wordY[n - 1] - userY[n - 1]) / radius
+                val ends = startX * startX + startY * startY + endX * endX + endY * endY
+                val distance = shape * shape + location * location + ends / (END_STD * END_STD)
+                if (distance < bestMatch) {
+                    bestMatch = distance
+                    bestShape = shape
+                    bestLocation = location
+                    bestEnds = ends
+                }
             }
-            val frequency = 255f * vocabulary.frequency(currentSubtype!!, word).toFloat()
-            val confidence = 1.0f / (bestMatch * frequency)
+            if (bestMatch == Float.POSITIVE_INFINITY) continue
+            matches.add(Match(
+                word = word,
+                shape = bestShape,
+                location = bestLocation,
+                ends = bestEnds,
+                frequency = 255f * vocabulary.frequency(subtype, word).toFloat(),
+                afterOne = follow?.afterOne(word) ?: 0,
+                afterTwo = follow?.afterTwo(word) ?: 0,
+            ))
+        }
+        return matches
+    }
 
-            var candidateDistanceSortedIndex = 0
-            while (candidateDistanceSortedIndex < candidateWeights.size
-                && candidateWeights[candidateDistanceSortedIndex] <= confidence
-            ) {
-                candidateDistanceSortedIndex++
-            }
-            if (candidateDistanceSortedIndex < maxSuggestionCount) {
-                candidateWeights.add(candidateDistanceSortedIndex, confidence)
-                candidates.add(candidateDistanceSortedIndex, word)
-                if (candidateWeights.size > maxSuggestionCount) {
-                    candidateWeights.removeAt(maxSuggestionCount)
+    /** The [maxSuggestionCount] likeliest of [matches] under [model], best first. */
+    internal fun rank(matches: List<Match>, maxSuggestionCount: Int, model: Model): List<String> {
+        val candidates = arrayListOf<String>()
+        val candidateScores = arrayListOf<Float>()
+        for (match in matches) {
+            val score = model.logMatch(match) + model.logPrior(match)
+            var at = 0
+            while (at < candidateScores.size && candidateScores[at] >= score) at++
+            if (at < maxSuggestionCount) {
+                candidateScores.add(at, score)
+                candidates.add(at, match.word)
+                if (candidateScores.size > maxSuggestionCount) {
+                    candidateScores.removeAt(maxSuggestionCount)
                     candidates.removeAt(maxSuggestionCount)
                 }
             }
         }
-
         return candidates
     }
 
@@ -266,38 +428,31 @@ class StatisticalGlideTypingClassifier internal constructor(
         gesture.clear()
     }
 
-    private fun calcLocationDistance(gesture1: Gesture, gesture2: Gesture): Float {
-        var totalDistance = 0.0f
-        for (i in 0 until SAMPLING_POINTS) {
-            val x1 = gesture1.getX(i)
-            val x2 = gesture2.getX(i)
-            val y1 = gesture1.getY(i)
-            val y2 = gesture2.getY(i)
-            val distance = abs(x1 - x2) + abs(y1 - y2)
-            totalDistance += distance
+    /** Centre and longest side of the bounding box of a path, into [out] as x, y, side. */
+    private fun boxOf(xs: FloatArray, ys: FloatArray, out: FloatArray) {
+        var maxX = Float.NEGATIVE_INFINITY
+        var maxY = Float.NEGATIVE_INFINITY
+        var minX = Float.POSITIVE_INFINITY
+        var minY = Float.POSITIVE_INFINITY
+        for (i in xs.indices) {
+            maxX = max(xs[i], maxX)
+            maxY = max(ys[i], maxY)
+            minX = min(xs[i], minX)
+            minY = min(ys[i], minY)
         }
-        return totalDistance / SAMPLING_POINTS / 2
+        out[0] = (minX + maxX) / 2
+        out[1] = (minY + maxY) / 2
+        out[2] = max(max(maxX - minX, maxY - minY), 0.00001f)
     }
 
-    private fun calcGaussianProbability(value: Float, mean: Float, standardDeviation: Float): Float {
-        val factor = 1.0 / (standardDeviation * sqrt(2 * PI))
-        val exponent = ((value - mean) / standardDeviation).toDouble().pow(2.0)
-        val probability = factor * exp(-1.0 / 2 * exponent)
-        return probability.toFloat()
-    }
-
-    private fun calcShapeDistance(gesture1: Gesture, gesture2: Gesture): Float {
-        var distance: Float
-        var totalDistance = 0.0f
-        for (i in 0 until SAMPLING_POINTS) {
-            val x1 = gesture1.getX(i)
-            val x2 = gesture2.getX(i)
-            val y1 = gesture1.getY(i)
-            val y2 = gesture2.getY(i)
-            distance = Gesture.distance(x1, y1, x2, y2)
-            totalDistance += distance
+    /** Scales a path, in place, so the longer side of its bounding box is 1 and the box sits on the origin. */
+    private fun normalizeByBoxSide(xs: FloatArray, ys: FloatArray) {
+        val box = FloatArray(3)
+        boxOf(xs, ys, box)
+        for (i in xs.indices) {
+            xs[i] = (xs[i] - box[0]) / box[2]
+            ys[i] = (ys[i] - box[1]) / box[2]
         }
-        return totalDistance
     }
 
     class Pruner(
@@ -310,76 +465,65 @@ class StatisticalGlideTypingClassifier internal constructor(
         keyMap: GlideKeyMap,
     ) {
 
+        /**
+         * The words that start on one key and end on another, with the shortest and longest of each
+         * word's ideal paths. The lengths are filled in the first time the pair of keys is swiped: every
+         * swipe asks for them, and working them out afresh for the thousands of words of a pair was
+         * most of what a swipe cost — while working them out for the whole dictionary up front would
+         * hold up the first swipe instead.
+         */
+        private class Bucket(val words: ArrayList<String> = ArrayList()) {
+            @Volatile var lengths: FloatArray? = null
+
+            fun lengths(keyMap: GlideKeyMap): FloatArray = lengths ?: FloatArray(words.size * 2).also { out ->
+                for (i in words.indices) {
+                    var shortest = Float.POSITIVE_INFINITY
+                    var longest = 0f
+                    for (path in Gesture.generateIdealGestures(words[i], keyMap)) {
+                        val length = path.getLength()
+                        shortest = min(shortest, length)
+                        longest = max(longest, length)
+                    }
+                    out[2 * i] = shortest
+                    out[2 * i + 1] = longest
+                }
+                lengths = out
+            }
+        }
+
         /** A tree that provides fast access to words based on their first and last letter.  */
-        private val wordTree = Collections.synchronizedMap(HashMap<Pair<Int, Int>, ArrayList<String>>())
+        private val wordTree = HashMap<Pair<Int, Int>, Bucket>()
 
         /**
-         * Finds the words whose start and end letter are closest to the start and end points of the
-         * user gesture.
+         * The words the swipe could be: those that start and end on the keys closest to where it started
+         * and ended, and have a path about as long as it is.
          *
          * @param userGesture The current user gesture.
          * @param keys The keys on the keyboard.
-         * @return A list of likely words.
          */
-        fun pruneByExtremities(
-            userGesture: Gesture,
-            keys: Iterable<TextKey>,
-        ): ArrayList<String> {
+        fun prune(userGesture: Gesture, keyMap: GlideKeyMap, keys: List<TextKey>): ArrayList<String> {
+            val key = keys.firstOrNull() ?: return arrayListOf()
+            val radius = min(key.visibleBounds.height, key.visibleBounds.width)
+            val slack = (lengthThreshold * radius).toFloat()
+            val userLength = userGesture.getLength()
             // A word whose first or last letter has more than one key is filed under each of them, and two of
             // those keys can both be among the closest — it is still one candidate.
             val remainingWords = LinkedHashSet<String>()
-            val startX = userGesture.getFirstX()
-            val startY = userGesture.getFirstY()
-            val endX = userGesture.getLastX()
-            val endY = userGesture.getLastY()
-            val startKeys = findNClosestKeys(startX, startY, 2, keys)
-            val endKeys = findNClosestKeys(endX, endY, 2, keys)
+            val startKeys = findNClosestKeys(userGesture.getFirstX(), userGesture.getFirstY(), 2, keys)
+            val endKeys = findNClosestKeys(userGesture.getLastX(), userGesture.getLastY(), 2, keys)
             for (startKey in startKeys) {
                 for (endKey in endKeys) {
-                    val keyPair = Pair(startKey, endKey)
-                    val wordsForKeys = synchronized(wordTree) { wordTree[keyPair] }
-                    if (wordsForKeys != null) {
-                        remainingWords.addAll(wordsForKeys)
+                    val bucket = wordTree[Pair(startKey, endKey)] ?: continue
+                    val lengths = bucket.lengths(keyMap)
+                    // Kept if any way of swiping it is about as long as the swipe.
+                    for (i in bucket.words.indices) {
+                        if (userLength > lengths[2 * i] - slack && userLength < lengths[2 * i + 1] + slack) {
+                            remainingWords.add(bucket.words[i])
+                        }
                     }
                 }
             }
             return ArrayList(remainingWords)
-        }
-
-        /**
-         * Finds the words whose ideal gesture length is within a certain threshold of the user
-         * gesture's length.
-         *
-         * @param userGesture The current user gesture.
-         * @param words A list of words to consider.
-         * @return A list of words that remained after pruning the input list by length.
-         */
-        fun pruneByLength(
-            userGesture: Gesture,
-            words: ArrayList<String>,
-            keyMap: GlideKeyMap,
-            keys: List<TextKey>,
-        ): ArrayList<String> {
-            val remainingWords = ArrayList<String>()
-
-            val key = keys.firstOrNull() ?: return arrayListOf()
-            val radius = min(key.visibleBounds.height, key.visibleBounds.width)
-            val userLength = userGesture.getLength()
-            for (word in words) {
-                // Kept once if any way of swiping it is about as long as the swipe. It used to be added once per
-                // path that passed, and measured against the length of the first path only.
-                if (idealLengths(word, keyMap).any { abs(userLength - it) < lengthThreshold * radius }) {
-                    remainingWords.add(word)
-                }
-            }
-            return remainingWords
-        }
-
-        private val cachedIdealLengths = ConcurrentHashMap<String, FloatArray>()
-        private fun idealLengths(word: String, keyMap: GlideKeyMap): FloatArray {
-            return cachedIdealLengths.getOrPut(word) {
-                Gesture.generateIdealGestures(word, keyMap).map { it.getLength() }.toFloatArray()
-            }
         }
 
         companion object {
@@ -413,17 +557,15 @@ class StatisticalGlideTypingClassifier internal constructor(
         }
 
         init {
-            synchronized(wordTree) {
-                for (word in words) {
-                    if (word.isEmpty()) continue
-                    // Under every key its first and last letter can be swiped from — the same keys its ideal path
-                    // starts and ends on (issue #426). This used to strip the accent instead, so `állatkert` sat
-                    // under `a` while its swipe starts on `á`, and a word ending in `ß` or `ł` sat nowhere.
-                    // [GlideKeyMap] lower-cases, so a capitalised noun is filed like any other word (issue #127).
-                    for (first in keyMap.keysFor(word.first())) {
-                        for (last in keyMap.keysFor(word.last())) {
-                            wordTree.getOrPut(first.glideCode() to last.glideCode()) { arrayListOf() }.add(word)
-                        }
+            for (word in words) {
+                if (word.isEmpty()) continue
+                // Under every key its first and last letter can be swiped from — the same keys its ideal path
+                // starts and ends on (issue #426). This used to strip the accent instead, so `állatkert` sat
+                // under `a` while its swipe starts on `á`, and a word ending in `ß` or `ł` sat nowhere.
+                // [GlideKeyMap] lower-cases, so a capitalised noun is filed like any other word (issue #127).
+                for (first in keyMap.keysFor(word.first())) {
+                    for (last in keyMap.keysFor(word.last())) {
+                        wordTree.getOrPut(first.glideCode() to last.glideCode()) { Bucket() }.words.add(word)
                     }
                 }
             }
@@ -476,8 +618,10 @@ class StatisticalGlideTypingClassifier internal constructor(
              * letter, if the word has any.
              */
             private fun idealGesturesAlong(letters: List<Char>, keys: List<TextKey>): List<Gesture> {
-                val idealGesture = Gesture()
-                val idealGestureWithLoops = Gesture()
+                // Sized to the word: the default is room for a whole swipe, and two of those per candidate
+                // word was most of what a lookup allocated.
+                val idealGesture = Gesture(FloatArray(letters.size), FloatArray(letters.size))
+                val idealGestureWithLoops = Gesture(FloatArray(letters.size * 5), FloatArray(letters.size * 5))
                 var previousLetter = '\u0000'
                 var hasLoops = false
 
@@ -535,7 +679,9 @@ class StatisticalGlideTypingClassifier internal constructor(
             }
 
             fun distance(x1: Float, y1: Float, x2: Float, y2: Float): Float {
-                return sqrt((x1 - x2).pow(2) + (y1 - y2).pow(2))
+                val dx = x1 - x2
+                val dy = y1 - y2
+                return sqrt(dx * dx + dy * dy)
             }
         }
 
@@ -543,7 +689,7 @@ class StatisticalGlideTypingClassifier internal constructor(
             get() = size == 0
 
         fun addPoint(x: Float, y: Float) {
-            if (size >= MAX_SIZE) {
+            if (size >= xs.size) {
                 return
             }
             xs[size] = x
@@ -552,91 +698,42 @@ class StatisticalGlideTypingClassifier internal constructor(
         }
 
         /**
-         * Resamples the gesture into a new gesture with the chosen number of points by oversampling
-         * it.
+         * Writes this gesture into [outX]/[outY] as that many points evenly spaced along its length, the
+         * first on its first point and the last on its last.
          *
-         * @param numPoints The number of points that the new gesture will have. Must be superior to
-         * the number of points in the current gesture.
-         * @return An oversampled copy of the gesture.
+         * This used to walk the path in steps of a fixed length without ever returning to it: a step
+         * that overshot a corner started the next stroke from where it had landed, so the copy drifted
+         * off the original a little more at each turn, and it came out a few points short or long of
+         * the number asked for — the comparison then read the missing ones as the corner of the screen.
          */
-        fun resample(numPoints: Int): Gesture {
-            val interpointDistance = (getLength() / numPoints)
-            val resampledGesture = Gesture()
-            resampledGesture.addPoint(xs[0], ys[0])
-            var lastX = xs[0]
-            var lastY = ys[0]
-            var newX: Float
-            var newY: Float
-            var cumulativeError = 0.0f
-
-            // otherwise nothing happens if size is only 1:
-            if (this.size == 1) {
-                for (i in 0 until SAMPLING_POINTS) {
-                    resampledGesture.addPoint(xs[0], ys[0])
+        fun resampleInto(outX: FloatArray, outY: FloatArray) {
+            val n = outX.size
+            if (size == 0) {
+                outX.fill(0f)
+                outY.fill(0f)
+                return
+            }
+            val total = getLength()
+            if (size == 1 || total <= 0f || n == 1) {
+                outX.fill(xs[0])
+                outY.fill(ys[0])
+                return
+            }
+            val step = total / (n - 1)
+            var segment = 0
+            var segmentStart = 0f
+            var segmentLength = distance(xs[0], ys[0], xs[1], ys[1])
+            for (k in 0 until n) {
+                val target = k * step
+                while (segment < size - 2 && segmentStart + segmentLength < target) {
+                    segmentStart += segmentLength
+                    segment++
+                    segmentLength = distance(xs[segment], ys[segment], xs[segment + 1], ys[segment + 1])
                 }
+                val t = if (segmentLength > 0f) ((target - segmentStart) / segmentLength).coerceIn(0f, 1f) else 0f
+                outX[k] = xs[segment] + (xs[segment + 1] - xs[segment]) * t
+                outY[k] = ys[segment] + (ys[segment + 1] - ys[segment]) * t
             }
-
-            for (i in 0 until size - 1) {
-                // We calculate the unit vector from the two points we're between in the actual
-                // gesture
-                var dx = xs[i + 1] - xs[i]
-                var dy = ys[i + 1] - ys[i]
-                val norm = sqrt(dx.pow(2.0f) + dy.pow(2.0f))
-                dx /= norm
-                dy /= norm
-
-                // The number of evenly sampled points that fit between the two actual points
-                var numNewPoints = norm / interpointDistance
-
-                // The number of point that'd fit between the two actual points is often not round,
-                // which means we'll get an increasingly large error as we resample the gesture
-                // and round down that number. To compensate for this we keep track of the error
-                // and add additional points when it gets too large.
-                cumulativeError += numNewPoints - numNewPoints.toInt()
-                if (cumulativeError > 1) {
-                    numNewPoints = (numNewPoints.toInt() + cumulativeError.toInt()).toFloat()
-                    cumulativeError %= 1
-                }
-                for (j in 0 until numNewPoints.toInt()) {
-                    newX = lastX + dx * interpointDistance
-                    newY = lastY + dy * interpointDistance
-                    lastX = newX
-                    lastY = newY
-                    resampledGesture.addPoint(newX, newY)
-                }
-            }
-            return resampledGesture
-        }
-
-        fun normalizeByBoxSide(): Gesture {
-            val normalizedGesture = Gesture()
-
-            var maxX = -1.0f
-            var maxY = -1.0f
-            var minX = 10000.0f
-            var minY = 10000.0f
-
-            for (i in 0 until size) {
-                maxX = max(xs[i], maxX)
-                maxY = max(ys[i], maxY)
-                minX = min(xs[i], minX)
-                minY = min(ys[i], minY)
-            }
-
-            val width = maxX - minX
-            val height = maxY - minY
-            val longestSide = max(max(width, height), 0.00001f)
-
-            val centroidX = (width / 2 + minX) / longestSide
-            val centroidY = (height / 2 + minY) / longestSide
-
-            for (i in 0 until size) {
-                val x = xs[i] / longestSide - centroidX
-                val y = ys[i] / longestSide - centroidY
-                normalizedGesture.addPoint(x, y)
-            }
-
-            return normalizedGesture
         }
 
         fun getFirstX(): Float = xs.getOrElse(0) { 0f }
