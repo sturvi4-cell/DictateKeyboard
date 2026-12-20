@@ -48,7 +48,7 @@ subtitle lines and two million sentences), Azerbaijani two minutes. Intermediate
 ## The typing samples
 
 `make_eval.py` writes `app/src/test/resources/typing-eval/<lang>.txt`, the running text the glide and
-autocorrect stands (`GlideEvalTest`, `AutocorrectEvalTest`) are measured on: 4,000 words per language,
+autocorrect stands (`GlideEvalTest`, `TypingEvalTest`) are measured on: 4,000 words per language,
 each with the two words before it, from text the dictionaries were **not** built from — the odd lines of
 the Russian subtitles (the build counts the even ones), and two further Leipzig packages:
 
