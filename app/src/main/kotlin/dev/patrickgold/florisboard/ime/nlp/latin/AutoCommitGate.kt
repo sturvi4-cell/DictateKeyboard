@@ -68,8 +68,22 @@ object AutoCommitGate {
      */
     const val MIN_FREQ = 170
 
-    /** The floor for a correction in [lang]'s dictionary: [MIN_FREQ]. */
-    fun minFreq(lang: String): Int = MIN_FREQ
+    /**
+     * [MIN_FREQ] where the dictionary is one of the large ones this build ships whole.
+     *
+     * 170 is the 5,000 commonest words of any list, and in English that is most of what is written. A
+     * language that inflects spreads the same text over several times as many forms: of the Russian
+     * words mistyped in `TypingEvalTest`, one in five was a form below 170 and was left as typed with
+     * the right word in the strip. At 160 Space fixes 63 % of Russian typos where it fixed 55 %, and
+     * 65 % of Azerbaijani ones where it fixed 56 %; a wrong word goes in 0.8 and 0.6 points more
+     * often, and a correct word the dictionary does not know is rewritten as often as before in
+     * Russian and 1.9 points more often in Azerbaijani. Ten lower again costs three times that.
+     */
+    const val MIN_FREQ_INFLECTED = 160
+
+    /** The floor for a correction in [lang]'s dictionary. */
+    fun minFreq(lang: String): Int =
+        if (lang in GlideDictionaryCatalog.PERSONAL_BUNDLED) MIN_FREQ_INFLECTED else MIN_FREQ
 
     /**
      * Excess tap distance per tap (key-width²) a correction may cost and still be swapped in silently.

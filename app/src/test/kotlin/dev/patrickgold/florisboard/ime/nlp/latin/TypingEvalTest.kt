@@ -183,7 +183,7 @@ class TypingEvalTest {
                             o.byTaps == false -> "taps too far"
                             o.byTaps == null && o.distance1Empty -> "distance 2"
                             o.byTaps == null && o.isPrefix -> "is a prefix"
-                            o.leadFreq < 170 -> "below floor (%d)".format(o.leadFreq / 10 * 10)
+                            o.leadFreq < AutoCommitGate.minFreq(lang.code) -> "below floor (%d)".format(o.leadFreq / 10 * 10)
                             else -> "fixed"
                         }
                     }.eachCount()
