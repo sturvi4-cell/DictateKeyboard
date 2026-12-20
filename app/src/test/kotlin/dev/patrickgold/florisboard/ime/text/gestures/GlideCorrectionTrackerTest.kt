@@ -84,6 +84,27 @@ class GlideCorrectionTrackerTest {
     }
 
     @Test
+    fun `a second attempt that is wrong as well names no right word`() {
+        swipe("был", "это")
+        tracker.onWordDeleted("был")
+        swipe("была", "это ")
+        // Neither of them: the user takes `было` from the strip.
+        tracker.onPick(picked = "было", replaced = "была", anchor = "это", lang = "ru")
+        assertEquals(listOf("был -> было RESWIPED", "была -> было PICKED"), verdicts)
+    }
+
+    @Test
+    fun `three attempts are answered by the one that stays`() {
+        swipe("был", "это")
+        tracker.onWordDeleted("был")
+        swipe("была", "это ")
+        tracker.onWordDeleted("была")
+        swipe("было", "это ")
+        tracker.onInput()
+        assertEquals(listOf("был -> было RESWIPED by #3", "была -> было RESWIPED by #3", "kept было"), verdicts)
+    }
+
+    @Test
     fun `the same word swiped again teaches nothing`() {
         swipe("был", "это")
         tracker.onWordDeleted("был")

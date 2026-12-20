@@ -36,7 +36,14 @@ internal class GlideCorrectionTracker<T>(
      *  across the editor's own bookkeeping.
      * @property payload whatever the sink wants back with the verdict.
      */
-    class Glide<T>(val word: String, val anchor: String, val lang: String, val payload: T)
+    class Glide<T>(val word: String, val anchor: String, val lang: String, val payload: T) {
+        /**
+         * The swipes this one was made in place of, oldest first. They get their verdict together with
+         * this one: a second attempt that comes out wrong as well names no right word, and only the
+         * word the user finally leaves standing — or picks — does.
+         */
+        internal var earlier: List<Glide<T>> = emptyList()
+    }
 
     /** How the user took a swiped word back. */
     enum class Correction { PICKED, RESWIPED, RETYPED }
@@ -61,12 +68,12 @@ internal class GlideCorrectionTracker<T>(
 
     /** A swipe wrote [glide]. */
     fun onGlideCommit(glide: Glide<T>) {
-        written?.let(sink::onKept)
+        written?.let(::keep)
         deleted?.let { old ->
             if (replaces(old, glide.word, glide.anchor, glide.lang, RESWIPE_WINDOW_MS)) {
-                sink.onCorrected(old, glide.word, Correction.RESWIPED, glide)
+                glide.earlier = old.earlier + old
             } else {
-                sink.onDeleted(old)
+                settleDeleted(old)
             }
         }
         deleted = null
@@ -83,9 +90,9 @@ internal class GlideCorrectionTracker<T>(
         if (glide != null) {
             val overSwipe = lang == glide.lang && same(lang, replaced, glide.word) && anchor == glide.anchor
             if (overSwipe && !same(lang, picked, glide.word)) {
-                sink.onCorrected(glide, picked, Correction.PICKED, null)
+                correct(glide, picked, Correction.PICKED)
             } else {
-                sink.onKept(glide)
+                keep(glide)
             }
             return
         }
@@ -94,7 +101,7 @@ internal class GlideCorrectionTracker<T>(
 
     /** A word was finished on the keys — a space or a mark ended it. */
     fun onTypedWord(word: String, anchor: String, lang: String) {
-        written?.let(sink::onKept)
+        written?.let(::keep)
         written = null
         finishedAfterDelete(word, anchor, lang)
     }
@@ -103,9 +110,9 @@ internal class GlideCorrectionTracker<T>(
         val old = deleted ?: return
         deleted = null
         if (replaces(old, word, anchor, lang, RETYPE_WINDOW_MS)) {
-            sink.onCorrected(old, word, Correction.RETYPED, null)
+            correct(old, word, Correction.RETYPED)
         } else {
-            sink.onDeleted(old)
+            settleDeleted(old)
         }
     }
 
@@ -114,11 +121,11 @@ internal class GlideCorrectionTracker<T>(
         val glide = written
         written = null
         if (glide != null && same(glide.lang, word, glide.word)) {
-            deleted?.let(sink::onDeleted)
+            deleted?.let(::settleDeleted)
             deleted = glide
             deletedAt = now()
         } else {
-            glide?.let(sink::onKept)
+            glide?.let(::keep)
         }
     }
 
@@ -127,7 +134,10 @@ internal class GlideCorrectionTracker<T>(
      * keeping it nor naming another: it is let go without a verdict. A deleted one goes on waiting.
      */
     fun onCharDeleted() {
-        written?.let(sink::onEdited)
+        written?.let { glide ->
+            glide.earlier.forEach(sink::onDeleted)
+            sink.onEdited(glide)
+        }
         written = null
     }
 
@@ -136,16 +146,40 @@ internal class GlideCorrectionTracker<T>(
      * by it; a deleted one goes on waiting, because this may be the first letter of what replaces it.
      */
     fun onInput() {
-        written?.let(sink::onKept)
+        written?.let(::keep)
         written = null
     }
 
     /** The field was left. Whatever is still open is settled as it stands. */
     fun onFieldClosed() {
-        written?.let(sink::onKept)
-        deleted?.let(sink::onDeleted)
+        written?.let(::keep)
+        deleted?.let(::settleDeleted)
         written = null
         deleted = null
+    }
+
+    /** [glide] stands, and with that the attempts before it are answered. */
+    private fun keep(glide: Glide<T>) {
+        answerEarlier(glide, glide.word, glide)
+        sink.onKept(glide)
+    }
+
+    /** [glide] was wrong and [intended] was meant — by it, and by the attempts before it. */
+    private fun correct(glide: Glide<T>, intended: String, how: Correction) {
+        answerEarlier(glide, intended, null)
+        sink.onCorrected(glide, intended, how, null)
+    }
+
+    private fun answerEarlier(glide: Glide<T>, intended: String, second: Glide<T>?) {
+        for (old in glide.earlier) {
+            if (same(old.lang, old.word, intended)) sink.onDeleted(old)
+            else sink.onCorrected(old, intended, Correction.RESWIPED, second)
+        }
+    }
+
+    private fun settleDeleted(glide: Glide<T>) {
+        glide.earlier.forEach(sink::onDeleted)
+        sink.onDeleted(glide)
     }
 
     /** Forgets what is being watched without a verdict — learning was switched off, or the field is private. */
