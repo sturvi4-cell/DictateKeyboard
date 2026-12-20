@@ -5163,6 +5163,37 @@ object DictateController {
         else -> null
     }
 
+    /** Personal fork: which formatting pass follows a recording; the rule itself is [FormattingPass.of]. */
+    private fun formattingPass(): FormattingPass = FormattingPass.of(
+        genderOnly = prefs.dictate.formattingGenderOnly.get(),
+        autoFormatting = prefs.dictate.autoFormattingEnabled.get(),
+        genderSet = genderInstruction() != null,
+    )
+
+    /**
+     * The request the formatting pass sends for [text], or null when there is no pass. The one place the
+     * prompt is chosen: the full rules with the user's instruction and the gender, or the gender alone.
+     */
+    private fun formattingRequest(text: String): String? {
+        // Hint the model with the readable language name ("German"), or "unknown" for auto-detect.
+        val languageName = DictateLanguages.englishNameFor(prefs.dictate.activeInputLanguage.get())
+        return when (formattingPass()) {
+            FormattingPass.NONE -> null
+            FormattingPass.FULL -> DictatePromptDefaults.buildAutoFormattingPrompt(
+                languageName, text, withGender(DictatePromptDefaults.userInstructionOf(systemPrompt())),
+            )
+            FormattingPass.GENDER_ONLY -> genderInstruction()?.let {
+                DictatePromptDefaults.buildGenderOnlyPrompt(it, languageName, text)
+            }
+        }
+    }
+
+    /** Personal fork: flips the formatting pass between the full one and "gender only" (the prompt row's chip). */
+    fun toggleFormattingGenderOnly() {
+        val next = !prefs.dictate.formattingGenderOnly.get()
+        scope.launch { prefs.dictate.formattingGenderOnly.set(next) }
+    }
+
     /** The user's own rewording instruction plus the gender one, for wherever the former goes. */
     private fun withGender(instruction: String?): String? =
         listOfNotNull(instruction?.takeIf { it.isNotBlank() }, genderInstruction()).joinToString("\n\n").ifBlank { null }
@@ -5293,20 +5324,18 @@ object DictateController {
 
         // 1) Auto-formatting (spoken cues → Markdown). Low-level prompt, no be-precise suffix.
         // Personal fork: a chosen speaker gender runs this pass too, so the gender is fixed on every dictation.
-        val formattingPass = prefs.dictate.autoFormattingEnabled.get() || genderInstruction() != null
-        if (formattingPass && !canReword) noteSkippedRewording(context)
-        if (canReword && formattingPass) {
+        // Which pass, and with which prompt, is [formattingRequest]'s answer; null is no pass at all.
+        val formatPrompt = formattingRequest(text)
+        if (formatPrompt != null && !canReword) noteSkippedRewording(context)
+        if (canReword && formatPrompt != null) {
             _state.value = UiState.Rewording(context.getString(R.string.dictate__status_formatting))
-            // Hint the model with the readable language name ("German"), or "unknown" for auto-detect.
-            val languageName = DictateLanguages.englishNameFor(prefs.dictate.activeInputLanguage.get())
-            val formatPrompt = DictatePromptDefaults.buildAutoFormattingPrompt(
-                languageName, text, withGender(DictatePromptDefaults.userInstructionOf(systemPrompt())),
-            )
             val formatted = rewordOrKeep(text) { requestRewordRaw(formatPrompt) }
             // Safety net (#124): on (near-)empty input the model sometimes echoes the formatting prompt
             // itself instead of returning nothing. If the result looks like that prompt, discard it and keep
             // the original text — the master prompt must never land in the field.
-            text = if (formatted.isBlank() || DictatePromptDefaults.looksLikeAutoFormattingPrompt(formatted)) {
+            text = if (formatted.isBlank() || DictatePromptDefaults.looksLikeAutoFormattingPrompt(formatted) ||
+                DictatePromptDefaults.looksLikeGenderOnlyPrompt(formatted)
+            ) {
                 text
             } else {
                 formatted
@@ -5465,7 +5494,7 @@ object DictateController {
      */
     private fun rewordingWillFollow(): Boolean =
         prefs.dictate.rewordingEnabled.get() &&
-            (prefs.dictate.autoFormattingEnabled.get() || genderInstruction() != null ||
+            (formattingPass() != FormattingPass.NONE ||
                 _prompts.value.any { it.autoApply && it.snippetBody() == null })
 
     /**
@@ -5559,7 +5588,9 @@ object DictateController {
         // Formatting/rewording is folded in only when the user has rewording enabled (mirrors
         // postProcessTranscript's gating), so single-call output matches the two-call output.
         if (prefs.dictate.rewordingEnabled.get()) {
-            if (prefs.dictate.autoFormattingEnabled.get()) {
+            // Personal fork: in "gender only" the formatting rules stay out here as well ([FormattingPass]).
+            val formattingRules = formattingPass().appliesFormattingRules(prefs.dictate.autoFormattingEnabled.get())
+            if (formattingRules) {
                 parts.add(DictatePromptDefaults.AUTO_FORMATTING_PROMPT)
             }
             // Snippets stay out: they are no instruction, and [appendAutoApplySnippets] adds them to the
@@ -5570,7 +5601,7 @@ object DictateController {
             autoApply.forEach { p -> p.prompt?.takeIf { it.isNotBlank() }?.let { parts.add(it) } }
             // The user's own rewording instruction goes wherever the two-call path would have sent a rewording
             // request (#497), so only with something folded in above.
-            if (prefs.dictate.autoFormattingEnabled.get() || autoApply.isNotEmpty()) {
+            if (formattingRules || autoApply.isNotEmpty()) {
                 DictatePromptDefaults.userInstructionOf(systemPrompt())?.let { parts.add(it) }
             }
             genderInstruction()?.let { parts.add(it) }

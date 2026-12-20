@@ -2666,6 +2666,8 @@
     <string name="dictate__speaker_gender_off">Род говорящего: не задан</string>
     <string name="dictate__speaker_gender_male">Род говорящего: мужской</string>
     <string name="dictate__speaker_gender_female">Род говорящего: женский</string>
+    <string name="dictate__formatting_mode_full">Форматирование: полное</string>
+    <string name="dictate__formatting_mode_gender_only">Форматирование: только род</string>
     <string name="dictate__voice_only_title">Только голос</string>
     <string name="dictate__voice_only_summary_on">Клавиатура скрыта, появляется только плавающая кнопка. Чтобы вернуть клавиатуру, удерживайте кнопку. В полях пароля клавиатура открывается как обычно.</string>
     <string name="dictate__voice_only_summary_off">Клавиатура открывается как обычно.</string>

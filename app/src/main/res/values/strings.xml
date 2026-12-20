@@ -2882,6 +2882,8 @@
     <string name="dictate__speaker_gender_off">Speaker gender: not set</string>
     <string name="dictate__speaker_gender_male">Speaker gender: male</string>
     <string name="dictate__speaker_gender_female">Speaker gender: female</string>
+    <string name="dictate__formatting_mode_full" comment="Keyboard chip label: the formatting pass after a recording fixes and formats the text as usual">Formatting: full</string>
+    <string name="dictate__formatting_mode_gender_only" comment="Keyboard chip label: the formatting pass after a recording only changes the speaker's grammatical gender and nothing else">Formatting: gender only</string>
     <string name="dictate__voice_only_title" comment="Toggle in the floating button settings: do not show the keyboard at all, only the floating dictation button">Voice only</string>
     <string name="dictate__voice_only_summary_on" comment="Summary when voice-only mode is on">The keyboard stays hidden and only the floating button appears. Hold the button to bring the keyboard back. Password fields still get the keyboard.</string>
     <string name="dictate__voice_only_summary_off" comment="Summary when voice-only mode is off">The keyboard opens as usual.</string>

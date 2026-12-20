@@ -1013,6 +1013,12 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "dictate__speaker_gender",
             default = "",
         )
+        // Personal fork, an experiment: the formatting pass after a recording changes nothing but the
+        // speaker's gender (FormattingPass.GENDER_ONLY), to hear what the transcription is like by itself.
+        val formattingGenderOnly = boolean(
+            key = "dictate__formatting_gender_only",
+            default = false,
+        )
         val voiceTranslateLive = boolean(
             key = "dictate__voice_translate_live",
             default = false,

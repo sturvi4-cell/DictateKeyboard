@@ -17,7 +17,9 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.filled.Female
+import androidx.compose.material.icons.filled.FormatClear
 import androidx.compose.material.icons.filled.KeyboardHide
+import androidx.compose.material.icons.filled.TextFormat
 import androidx.compose.material.icons.filled.Male
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Wc
@@ -179,6 +181,26 @@ fun DictatePromptRow(
             iconOnly = true,
         )
     }
+    // Personal fork, an experiment: the formatting pass after a recording — the full one, or one that
+    // changes the speaker's gender and nothing else. Highlighted while it is "gender only".
+    val formattingGenderOnly by prefs.dictate.formattingGenderOnly.collectAsState()
+    val formattingChip: @Composable () -> Unit = {
+        DictatePromptChip(
+            icon = if (formattingGenderOnly) Icons.Default.FormatClear else Icons.Default.TextFormat,
+            text = stringRes(
+                if (formattingGenderOnly) R.string.dictate__formatting_mode_gender_only
+                else R.string.dictate__formatting_mode_full,
+            ),
+            onClick = {
+                inputFeedbackController.keyPress()
+                DictateController.toggleFormattingGenderOnly()
+            },
+            modifier = Modifier.padding(horizontal = 1.5.dp),
+            tapPadding = rowChipPadding,
+            highlighted = formattingGenderOnly,
+            iconOnly = true,
+        )
+    }
     // Personal fork: voice-only mode — hides the keyboard and leaves the floating button. Offered only
     // while there is a button to hand over to; the way back is the button's hold menu.
     val floatingButtonEnabled by prefs.dictate.floatingButtonEnabled.collectAsState()
@@ -240,6 +262,7 @@ fun DictatePromptRow(
             Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                 liveChip()
                 genderChip()
+                formattingChip()
                 voiceOnlyChip()
                 prompts.take(half).forEach { promptChip(it) }
             }
@@ -259,6 +282,7 @@ fun DictatePromptRow(
         ) {
             liveChip()
             genderChip()
+            formattingChip()
             voiceOnlyChip()
             prompts.forEach { promptChip(it) }
         }
