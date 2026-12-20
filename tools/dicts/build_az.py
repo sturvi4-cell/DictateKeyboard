@@ -31,7 +31,7 @@ import argparse, os, pickle, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from collections import Counter
 
-from common import (EDGE_PUNCT, corpus_form, count_ngrams, edits1, gz_lines, is_word, leipzig_sentences,
+from common import (EDGE_PUNCT, corpus_form, count_ngrams, edits1, gz_lines, is_stammer, is_word, leipzig_sentences,
                     leipzig_words, log, merge_weighted, mid_sentence_forms, scale, write_json, write_runs,
                     write_table)
 
@@ -130,6 +130,8 @@ def main():
     unsure = slips = bare = 0
     known = set()
     for w in cand:
+        if is_stammer(w, share):
+            continue
         if share[best_twin[w.translate(BARE)]] >= TWIN_RATIO * share[w]:
             bare += 1
             continue

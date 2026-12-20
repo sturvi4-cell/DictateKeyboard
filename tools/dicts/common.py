@@ -291,3 +291,29 @@ def edits1(word: str, alphabet: str) -> set:
     out |= {a + c + b for a, b in splits for c in alphabet}
     out.discard(word)
     return out
+
+
+_TRIPLE = re.compile(r"(.)\1\1")
+# `по-польски`, `по-походному`: an adverb, not `по-поводу`.
+_ADVERB = ("ски", "цки", "ому", "ему", "ьи")
+
+
+def is_stammer(word: str, share) -> bool:
+    """Whether [word] (lower case) is a way of writing how something was *said* rather than a word:
+    `нееет`, `в-все`, `о-откуда`, `да-а`, `э-э`, `ни-ког-да`. Subtitles are full of them and a
+    spelling dictionary accepts most, since each half is a word. [share] is word → share of the
+    corpus; a word that is a far commoner one with hyphens put in is that word, drawn out."""
+    if _TRIPLE.search(word):
+        return True
+    if "-" not in word:
+        return False
+    parts = word.split("-")
+    if share.get(word.replace("-", ""), 0) >= 5 * share.get(word, 0):
+        return True
+    for a, b in zip(parts, parts[1:]):
+        # `в-все`, `по-пожалуйста`; but not `да-да`, and not `во-вторых`.
+        if a != b and len(a) <= 3 and b.startswith(a) and not (a == "по" and b.endswith(_ADVERB)):
+            return True
+    if all(len(part) == 1 for part in parts):
+        return len(set(parts)) == 1                 # `э-э`, `а-а-а`; but `г-н`, `д-р`
+    return len(parts[-1]) == 1                      # `да-а`, `ну-у`; but `рок-н-ролл`, `т-образный`

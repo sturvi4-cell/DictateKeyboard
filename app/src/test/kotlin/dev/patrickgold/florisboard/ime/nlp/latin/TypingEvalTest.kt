@@ -138,10 +138,13 @@ class TypingEvalTest {
 
             val bundled = EvalKeyboard.dictFile("${lang.code}.json")
             val baseline = System.getenv("TYPING_EVAL_BASELINE_DIR")?.let { File(it, "${lang.code}.json") }?.takeIf { it.isFile }
+            val shippedDict = Dictionary(lang.code, EvalKeyboard.parseDict(bundled.readText()), centres)
+            val typeable = sample.filter(shippedDict.typeable)
+            // The same words are mistyped against every dictionary: those the bundled one knows. Another
+            // dictionary that lacks one of them cannot put it back, and that is its result.
+            val known = typeable.filter { it in shippedDict.freq }.take(WORDS)
             for ((name, file) in listOfNotNull(baseline?.let { "before" to it }, "bundled" to bundled)) {
-                val dict = Dictionary(lang.code, EvalKeyboard.parseDict(file.readText()), centres)
-                val typeable = sample.filter(dict.typeable)
-                val known = typeable.filter { it in dict.freq }.take(WORDS)
+                val dict = if (file === bundled) shippedDict else Dictionary(lang.code, EvalKeyboard.parseDict(file.readText()), centres)
                 val unknown = typeable.filter { it !in dict.freq }
 
                 val rng = Random(SEED)
@@ -169,7 +172,7 @@ class TypingEvalTest {
                 val kept = unknown.map { it to decide(it, EvalKeyboard.tapsFor(it, centres), dict, layout) }
 
                 println()
-                println("${lang.code} · $name (${dict.freq.size} words): ${known.size} known words mistyped " +
+                println("${lang.code} · $name (${dict.freq.size} words): ${known.size} words mistyped " +
                     "${tried.values.sum()} ways, ${unknown.size} unknown words of ${typeable.size} typed correctly")
                 println("  hidden behind another word: " + KINDS.joinToString("  ") {
                     "%s %.1f%%".format(it, 100.0 * (hidden[it] ?: 0) / maxOf(tried[it] ?: 0, 1))

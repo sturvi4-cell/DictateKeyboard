@@ -5,12 +5,12 @@ personal build, into `app/src/main/assets/ime/dict/`:
 
 | File | Entries | Bytes |
 |---|---|---|
-| `ru.json` | 300,017 word forms | 7,684,908 |
-| `ru_bigrams.txt` | 400,000 pairs (seen ≥ 22 times) | 10,586,874 |
-| `ru_trigrams.txt` | 250,000 triples (seen ≥ 21 times) | 7,761,696 |
-| `az.json` | 180,331 word forms | 3,243,225 |
-| `az_bigrams.txt` | 300,000 pairs | 5,934,827 |
-| `az_trigrams.txt` | 150,000 triples | 3,852,108 |
+| `ru.json` | 300,015 word forms | 7,692,465 |
+| `ru_bigrams.txt` | 400,000 pairs (seen ≥ 22 times) | 10,587,423 |
+| `ru_trigrams.txt` | 250,000 triples (seen ≥ 21 times) | 7,762,268 |
+| `az.json` | 180,095 word forms | 3,239,413 |
+| `az_bigrams.txt` | 300,000 pairs | 5,933,988 |
+| `az_trigrams.txt` | 150,000 triples | 3,851,679 |
 
 The downloadable Russian list (`tools/glide-dict`, the upstream pipeline) has 82,188 word forms and
 150,000 / 100,000 context rows; Azerbaijani has none. The formats are the upstream ones, and the stored

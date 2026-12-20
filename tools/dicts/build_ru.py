@@ -28,7 +28,7 @@ import argparse, os, pickle, re, sys
 
 # `python3 -I` leaves the script's own directory off the path, on purpose; name it explicitly.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import (corpus_form, count_ngrams, edits1, gz_lines, hunspell_rejected, leipzig_sentences,
+from common import (corpus_form, count_ngrams, edits1, gz_lines, hunspell_rejected, is_stammer, leipzig_sentences,
                     leipzig_words, log, merge_weighted, mid_sentence_forms, opus_freq, scale, write_json,
                     write_runs, write_table)
 
@@ -41,6 +41,10 @@ ALPHABET = "абвгдеёжзийклмнопрстуфхцчшщъыьэюя"
 EXTRA_MIN_COUNT = 120
 # … and it is not one edit away from an accepted word this many times as common.
 SLIP_RATIO = 20
+# An abbreviation may be this many times as common as news and the web make it, and is never pushed
+# below this fraction of what the subtitles made it.
+ABBREVIATION_RATIO = 3
+ABBREVIATION_FLOOR = 0.02
 
 
 def cached(path, build):
@@ -115,6 +119,22 @@ def main():
             continue
         spelling[w] = form
         added += 1
+    # An abbreviation's three capitals are not a drawn-out vowel.
+    stammers = [w for w in spelling if w not in listed and not spelling[w].isupper() and is_stammer(w, share)]
+    for w in stammers:
+        del spelling[w]
+    # Six tenths of the text is film dialogue, where a line is headed by who says it: МЕ and КТ came
+    # out as common as мне and кто. An abbreviation is held to ABBREVIATION_RATIO times what news and
+    # the web make of it — which leaves США and ФБР about where they were.
+    elsewhere = merge_weighted([(news, 0.375), (web, 0.625)])
+    damped = 0
+    for w, form in spelling.items():
+        if len(form) > 1 and form.isupper() and w not in listed:
+            limit = max(ABBREVIATION_RATIO * elsewhere.get(w, 0.0), ABBREVIATION_FLOOR * share[w])
+            if limit < share[w]:
+                share[w] = limit
+                damped += 1
+    log(f"{len(stammers)} stammers dropped, {damped} abbreviations damped")
     floor = sorted(share[w] for w in spelling)[max(0, len(spelling) - a.words)]
     for low, form in listed.items():
         spelling[low] = form

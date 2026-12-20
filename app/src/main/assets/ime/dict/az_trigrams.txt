@@ -517,6 +517,7 @@ adlandırılması ilə bağlı	9
 adlandırılmasının əsas səbəbi	7
 adlandırılmışdır azər zeynallı	10
 adlandırılmışdır azərbaycan toponimlərinin	34
+adlandırılır və bu	6
 adlanır azərbaycan toponimlərinin	6
 adlanır ki bu	10
 adlanır və bu	17
@@ -736,6 +737,7 @@ adı altında aparılan	6
 adı altında azərbaycan	6
 adı altında azərbaycana	8
 adı altında bir	22
+adı altında birləşdilər	6
 adı altında bu	7
 adı altında fəaliyyət	51
 adı altında fəaliyyətini	6
@@ -1674,7 +1676,6 @@ ali məktəbləri ilə	16
 ali məktəblərin bakalavr	14
 ali məktəblərin magistratura	14
 ali məktəblərin tələbələri	6
-ali məktəblərin ııı	11
 ali məktəblərində təhsil	35
 ali məktəblərindən biridir	8
 ali məktəblərinə daxil	12
@@ -2133,6 +2134,7 @@ altı və ya	9
 altı və üstü	7
 altı yaşında ikən	10
 altılıq ölkələri arasında	13
+altına ala bilər	6
 altına alan bir	6
 altına almaq istəyir	7
 altına almaq üçün	15
@@ -4450,6 +4452,7 @@ arxa hissəsində yerləşən	7
 arxa plana keçib	19
 arxa plana keçir	19
 arxa plana keçirib	10
+arxa plana keçirir	6
 arxa planda qalır	8
 arxa tərəfi hamar	14
 arxa tərəfində isə	17
@@ -4473,6 +4476,7 @@ arxeoloji qazıntılar nəticəsində	69
 arxeoloji qazıntılar və	6
 arxeoloji qazıntılar zamanı	182
 arxeoloji qazıntıların nəticələrinə	7
+arxeoloji tədqiqat işləri	6
 arxeoloji tədqiqatlar nəticəsində	12
 arxeoloji tədqiqatlar zamanı	28
 arxeoloji və etnoqrafik	17
@@ -5251,6 +5255,7 @@ avtomobil nəqliyyatı ilə	16
 avtomobil qəzası baş	10
 avtomobil qəzası nəticəsində	16
 avtomobil qəzasına düşüb	7
+avtomobil qəzasına düşərək	6
 avtomobil qəzasında həlak	18
 avtomobil təmiri sexində	6
 avtomobil və dəmir	24
@@ -5362,6 +5367,7 @@ axının qarşısını almaq	6
 axınına səbəb olur	11
 axınının qarşısını almaq	9
 axır qərarı vermirəm	8
+axıra qədər davam	6
 axırı belə olur	7
 axırı necə olacaq	14
 axırına qədər davam	8
@@ -5382,7 +5388,6 @@ axşam yeməyindən sonra	7
 axşam şimşək çaxacağı	6
 axşam şöbəsində təhsil	6
 axşama qədər davam	10
-axşamı trend-ə verilən	9
 axşamı və cümə	6
 axşamı və şənbə	9
 axşamın xeyir yaraşıqlı	6
@@ -6129,6 +6134,7 @@ azadlığa çıxması ilə	7
 azadlığa çıxması üçün	23
 azadlığı haqqında qanun	17
 azadlığı haqqında qanuna	34
+azadlığı haqqında qanunda	6
 azadlığı haqqında qanunun	19
 azadlığı ilə bağlı	83
 azadlığı ilə əlaqədar	6
@@ -6758,6 +6764,7 @@ azərbaycan müxalifəti bu	8
 azərbaycan müxalifəti də	6
 azərbaycan müxalifəti ilə	16
 azərbaycan müxalifəti və	8
+azərbaycan müxalifətinin və	6
 azərbaycan müğənnisi azərbaycan	8
 azərbaycan müəllimi qəzeti	18
 azərbaycan müəllimi qəzetində	16
@@ -6825,6 +6832,7 @@ azərbaycan ordusunda xidmət	12
 azərbaycan ordusunun bir	13
 azərbaycan ordusunun hərbi	6
 azərbaycan ordusunun keçmiş	6
+azərbaycan ordusunun mövqelərinə	6
 azərbaycan ordusunun zabiti	7
 azərbaycan ordusunun əsgəri	21
 azərbaycan ostanında kənd	11
@@ -6889,6 +6897,7 @@ azərbaycan prezidentinə məlumat	11
 azərbaycan prezidentinə təqdim	9
 azərbaycan prezidentinə və	8
 azərbaycan prezidentləri arasında	25
+azərbaycan qadını jurnalında	6
 azərbaycan qanunları ilə	7
 azərbaycan qanunlarına görə	6
 azərbaycan qanunvericiliyinə görə	13
@@ -8217,8 +8226,8 @@ azərbaycanın xarici ölkələrdəki	8
 azərbaycanın xarici ölkələrlə	7
 azərbaycanın xeyrinə olan	7
 azərbaycanın xocalı şəhərində	13
-azərbaycanın xvııı əsr	6
 azərbaycanın yanında olduğunu	10
+azərbaycanın yanında olub	6
 azərbaycanın yeni neft	7
 azərbaycanın zəngin mədəni	8
 azərbaycanın çox böyük	6
@@ -8276,6 +8285,7 @@ açaraq bildirib ki	7
 açaraq hadisə yerindən	6
 açaraq özünü öldürüb	10
 açdığı atəş nəticəsində	47
+açmaq mümkün olmayıb	6
 açmaq üçün bir	7
 açıb dedi ki	6
 açılacağı ilə bağlı	7
@@ -9225,6 +9235,7 @@ bal toplayan alina	11
 bal toplayan şibutani	7
 bal toplayanların sayı	8
 bal verən bitkidir	7
+bala bəhmənli kəndi	6
 balaca bir uşaq	8
 balaca da olsa	8
 balaca meti mara	8
@@ -9498,6 +9509,7 @@ barədə məlumat verməyib	14
 barədə məlumat verməyinizi	7
 barədə məlumat versin	6
 barədə məlumat verə	11
+barədə məlumat verəcək	6
 barədə məlumat verən	171
 barədə məlumat verərək	20
 barədə məlumat yaydı	7
@@ -9914,7 +9926,6 @@ baza rolunu oynayır	8
 bazalarda referatlaşdırılan və	14
 bazar ertəsi günləri	8
 bazar ertəsi günü	16
-bazar ertəsi trend-ə	10
 bazar ertəsi və	9
 bazar ertəsinə qədər	6
 bazar günləri yarmarkaya	7
@@ -10974,6 +10985,7 @@ baş verdiyini dəqiq	8
 baş verdiyini görmək	7
 baş verdiyini hiss	6
 baş verdiyini iddia	8
+baş verdiyini izah	6
 baş verdiyini qeyd	8
 baş verdiyini və	13
 baş verdiyini öyrənmək	7
@@ -11561,6 +11573,7 @@ başlayaraq bir sıra	8
 başlayaraq bir çox	8
 başlayaraq bu günə	11
 başlayaraq hər il	15
+başlayaraq ölkə ərazisində	6
 başlayıb daha sonra	9
 başlayıb ki bu	7
 başlayıb və bir	6
@@ -11975,6 +11988,7 @@ başçısı təyin etdi	12
 başçısı təyin olunandan	8
 başçısı təyin olunub	12
 başçısı vaqif əliyev	16
+başçısı vaqif əliyevin	6
 başçısı vidadi isayev	7
 başçısı vurğulayıb ki	10
 başçısı və onun	15
@@ -12675,6 +12689,7 @@ belə təsvir edib	6
 belə təsvir edir	44
 belə təsvir edirdi	7
 belə təsvir etmişdir	6
+belə təsvir olunur	6
 belə təsəvvür yaranır	12
 belə təəssürat yaranır	26
 belə uzun müddət	6
@@ -13147,6 +13162,7 @@ bildirdi ki dövlət	14
 bildirdi ki dünyada	6
 bildirdi ki dünən	8
 bildirdi ki hadisə	9
+bildirdi ki hakim	6
 bildirdi ki hakimiyyət	14
 bildirdi ki hazırda	51
 bildirdi ki heydər	7
@@ -13931,6 +13947,7 @@ bilərəkdən və ya	19
 bilərəkdən ya bilməyərəkdən	8
 bilərəm ki azərbaycan	12
 bilərəm ki azərbaycanda	7
+bilərəm ki belə	6
 bilərəm ki biz	22
 bilərəm ki bu	74
 bilərəm ki bütün	7
@@ -13989,6 +14006,7 @@ binası iki mərtəbədən	6
 binası ilə tanış	21
 binası inşa edilmişdir	8
 binası istifadəyə verilib	7
+binası kimi fəaliyyət	6
 binası kimi istifadə	26
 binası olmadığı üçün	8
 binası qarşısında aksiya	9
@@ -14050,6 +14068,7 @@ bir adam ki	11
 bir adam kimi	64
 bir adam olan	10
 bir adam olaraq	9
+bir adam olduğunu	6
 bir adam olmuşdur	8
 bir adam olub	7
 bir adam tərəfindən	9
@@ -15095,6 +15114,7 @@ bir işə yaramır	13
 bir janr kimi	10
 bir jurnalist kimi	26
 bir jurnalist olaraq	7
+bir jurnalist və	6
 bir kağız parçası	7
 bir kilo ət	6
 bir kiloqramının qiyməti	6
@@ -16101,6 +16121,7 @@ bir qrup media	8
 bir qrup millət	9
 bir qrup müxalifət	8
 bir qrup məcburi	11
+bir qrup mədəniyyət	6
 bir qrup məsuliyyət	14
 bir qrup məsuliyyəti	39
 bir qrup nardaran	9
@@ -17391,6 +17412,7 @@ bir çox qadınlar	8
 bir çox qaranlıq	8
 bir çox qiymətli	20
 bir çox qollara	7
+bir çox qonşu	6
 bir çox qədim	33
 bir çox qəzet	12
 bir çox rayonlarda	30
@@ -17877,65 +17899,6 @@ bir əsər də	9
 bir əsər idi	6
 bir əsər kimi	14
 bir ətək pul	16
-bir-biri ilə bağlayan	7
-bir-biri ilə bağlı	23
-bir-biri ilə birləşərək	11
-bir-biri ilə daha	7
-bir-biri ilə düşmənçilik	9
-bir-biri ilə möhkəm	7
-bir-biri ilə mübarizə	18
-bir-biri ilə müqayisə	8
-bir-biri ilə necə	6
-bir-biri ilə qarşılıqlı	30
-bir-biri ilə rəqabət	17
-bir-biri ilə sıx	52
-bir-biri ilə və	8
-bir-biri ilə yaxşı	8
-bir-biri ilə ziddiyyət	15
-bir-biri ilə çox	9
-bir-biri ilə ünsiyyət	8
-bir-biri ilə əlaqə	16
-bir-biri ilə əlaqəli	26
-bir-biri ilə əlaqəlidir	6
-bir-biri ilə əlaqəsi	19
-bir-birindən asılı olmayan	8
-bir-birindən asılı olmayaraq	9
-bir-birindən ayırmaq üçün	9
-bir-birindən fərqləndirmək üçün	9
-bir-birindən kəskin fərqlənir	9
-bir-birindən kəskin fərqlənən	7
-bir-birindən kəskin şəkildə	7
-bir-birindən təcrid olunmuş	8
-bir-birindən əhəmiyyətli dərəcədə	8
-bir-birini daha yaxından	7
-bir-birini daha yaxşı	6
-bir-birini sevən iki	7
-bir-birini tamamlayır və	9
-bir-birini təkzib edən	14
-bir-birini çox yaxşı	6
-bir-birini əvəz edir	50
-bir-birini əvəz edirdi	9
-bir-birini əvəz edən	32
-bir-birini əvəz etdikcə	7
-bir-birini əvəz etməsi	18
-bir-birinin ardınca baş	21
-bir-birinin ardınca gələn	6
-bir-birinin ardınca iki	10
-bir-birinə bağlı olan	9
-bir-birinə daha da	24
-bir-birinə nə qədər	6
-bir-birinə qarşılıqlı təsir	6
-bir-birinə rəqib olan	6
-bir-birinə yaxın olan	17
-bir-birinə zidd iki	10
-bir-birinə zidd olan	26
-bir-birinə çox bənzəyir	6
-bir-birinə çox səs	7
-bir-birinə çox yaxın	26
-bir-birinə çox yaxındır	17
-bir-birinə əks olan	6
-bir-birlərinə aşiq olurlar	10
-bir-birlərinə qarşı mübarizə	7
 bir-iki aydan sonra	6
 bir-iki dəfə də	8
 bir-iki gün qabaq	7
@@ -18321,6 +18284,7 @@ birinci yarısından başlayaraq	7
 birinci yarısının sosial-iqtisadi	9
 birinci yarısının yekunlarına	7
 birinci yerdə durur	7
+birinci yeri tuta	6
 birinci yeri tutan	20
 birinci yeri tutaraq	8
 birinci yeri tutdu	28
@@ -19119,6 +19083,7 @@ bizə müraciət edir	8
 bizə müraciət edirlər	6
 bizə müraciət edən	13
 bizə müraciət edənlərin	7
+bizə müraciət edərək	6
 bizə məlum deyil	9
 bizə məlum deyildir	6
 bizə məlum olan	41
@@ -19640,7 +19605,6 @@ bu barədə söhbət	27
 bu barədə söz	10
 bu barədə the	13
 bu barədə trend	23
-bu barədə trend-ə	24
 bu barədə türkiyə	27
 bu barədə türkiyənin	14
 bu barədə təhsil	16
@@ -20462,6 +20426,7 @@ bu görüşün nəticəsi	6
 bu görüşə görə	7
 bu göstərici daha	6
 bu göstərici ilə	36
+bu göstərici çox	6
 bu göstərici ötən	22
 bu göstərici üzrə	10
 bu göstəricilərə görə	7
@@ -21138,7 +21103,6 @@ bu il ölkəmizdə	14
 bu il ötən	14
 bu il ümumilikdə	6
 bu il üçün	37
-bu il ııı	8
 bu il ən	13
 bu il ərzində	92
 bu ildə də	8
@@ -21471,6 +21435,7 @@ bu işə qol	12
 bu işə saldı	12
 bu işə son	10
 bu işə sərf	6
+bu işə təhrik	6
 bu işə xüsusi	6
 bu işə öz	10
 bu janrda olan	7
@@ -21666,6 +21631,7 @@ bu müqəddəs ayda	7
 bu müraciətdən sonra	12
 bu müraciətə cavab	6
 bu müsabiqədə iştirak	12
+bu müsabiqədə təmsil	6
 bu müsbət haldır	8
 bu müstəvidə də	43
 bu müəyyən mənada	7
@@ -22548,6 +22514,7 @@ bu sözlərlə başlayır	7
 bu sözlərlə ifadə	10
 bu sözsüz ki	9
 bu sözün mənası	16
+bu sözün mənasını	6
 bu sözündən sonra	7
 bu sözə görə	7
 bu sübut edir	10
@@ -22777,6 +22744,7 @@ bu vəzifədə çalışır	17
 bu vəzifədə çox	7
 bu vəzifədən azad	6
 bu vəzifələrin yerinə	7
+bu vəzifələrin öhdəsindən	6
 bu vəzifəni də	7
 bu vəzifəni icra	32
 bu vəzifəni qəbul	7
@@ -23194,6 +23162,7 @@ bu şərtlər altında	21
 bu şərtləri qəbul	12
 bu şərəfli işi	7
 bu şərəfə nail	7
+bu şəxs də	6
 bu şəxs haqqında	9
 bu şəxs həmin	9
 bu şəxslər arasında	6
@@ -23928,7 +23897,6 @@ bunlar azmış kimi	16
 bunlar bir daha	39
 bunlar bir neçə	9
 bunlar bir yana	10
-bunlar bir-biri ilə	8
 bunlar bu gün	6
 bunlar da bir	6
 bunlar da bu	6
@@ -24684,6 +24652,7 @@ bura gəlir və	8
 bura gəlmək üçün	11
 bura gələn hər	7
 bura gələn zaman	8
+bura gələnlərin sayı	6
 bura həm də	13
 bura iş yeridir	6
 bura mənim evimdir	8
@@ -24816,6 +24785,7 @@ burada xıx əsrin	7
 burada yalnız bir	6
 burada yaradılan şəraitlə	8
 burada yaşamaq üçün	7
+burada yaşayan hər	6
 burada yaşayan insanlar	6
 burada yaşayan xalqların	7
 burada yaşayan əhali	11
@@ -25838,6 +25808,7 @@ bütün bu deyilənlər	12
 bütün bu dəyişikliklər	7
 bütün bu faktlar	18
 bütün bu faktorlar	6
+bütün bu göstəricilər	6
 bütün bu hadisələr	31
 bütün bu hadisələrdən	8
 bütün bu hadisələri	8
@@ -25879,6 +25850,7 @@ bütün bu suallar	8
 bütün bu suallara	19
 bütün bu səbəblərdən	7
 bütün bu tarixi	6
+bütün bu tikililər	6
 bütün bu tədbirlər	25
 bütün bu tədbirlərin	11
 bütün bu uğurlar	8
@@ -26148,6 +26120,7 @@ bütün parametrlər üzrə	12
 bütün problemlər aradan	7
 bütün problemlər həll	13
 bütün problemləri həll	23
+bütün problemlərimiz həll	6
 bütün problemlərin həlli	6
 bütün problemlərini həll	10
 bütün qafqazın şeyxi	14
@@ -26283,6 +26256,7 @@ bütün şərait yaradılmışdır	8
 bütün şərait yaradılıb	28
 bütün şəraitin yaradıldığını	6
 bütün əhali arasında	15
+bütün əmlakı və	6
 bütün ərazisini əhatə	11
 bütün ərzaq məhsulları	6
 bütün ərəb dünyasında	7
@@ -27307,6 +27281,7 @@ ci ilə qədər	11
 cibgirlik edən şəxslər	6
 cibgirliklə məşğul olan	9
 cibinə narkotik atıb	6
+ciddi addımlar atmaq	6
 ciddi addımlar atmağa	11
 ciddi addımlar atılacaq	6
 ciddi addımlar atılmalıdır	10
@@ -27356,6 +27331,7 @@ ciddi islahatlara ehtiyac	11
 ciddi itkilərə məruz	13
 ciddi iş aparılır	7
 ciddi iş gedir	9
+ciddi işlə məşğul	6
 ciddi işlər aparılır	8
 ciddi işlər görülməlidir	7
 ciddi işlər görülür	8
@@ -27428,7 +27404,6 @@ ciddi problemlərin olduğu	6
 ciddi problemlərin olduğunu	17
 ciddi problemlərin olması	9
 ciddi problemlərindən biri	6
-ciddi problemlərlə üz-üzə	8
 ciddi problemlərə səbəb	11
 ciddi problemə çevrilib	6
 ciddi proseslər gedir	9
@@ -27454,6 +27429,7 @@ ciddi tədbirlər görmək	7
 ciddi tədbirlər görməyə	7
 ciddi tədbirlər görülüb	7
 ciddi tədbirlər görülür	12
+ciddi tədbirlər görür	6
 ciddi tədbirlər həyata	19
 ciddi tədbirlərə əl	6
 ciddi təhlükə ilə	6
@@ -27701,10 +27677,8 @@ cümlədən mən də	6
 cümlədən siyasi iqtisadi	11
 cümlələrin tərkib hissələri	8
 cümə axşamı günü	9
-cümə axşamı trend-ə	11
 cümə axşamı və	8
 cümə günü keçirilən	7
-cümə günü trend-ə	14
 cümə gününə qədər	6
 cümə məscidi də	6
 cümə məscidi və	7
@@ -27773,11 +27747,11 @@ cəbhəsi partiyasının sədr	7
 cəbhəsi partiyasının sədri	35
 cəbhəsi qəzetinin baş	9
 cəbhəsi terror təşkilatının	11
-cəbhəsi ııı ordu	21
 cəbhəyə getmək üçün	9
 cəbrayıl rayon icra	7
 cəbrayıl və füzuli	6
 cəbrayılın azad olunmasına	8
+cədvəldən göründüyü kimi	6
 cəfəngiyyatdan başqa bir	7
 cəfər cabbarlı adına	43
 cəfər cabbarlı heykəlinin	15
@@ -27822,7 +27796,6 @@ cəhdlərimiz baş tutmadı	19
 cəhət budur ki	12
 cəhət odur ki	30
 cəhət ondan ibarətdir	15
-cəhətdən bir-biri ilə	6
 cəhətdən daha da	7
 cəhətdən demək olar	6
 cəhətdən həm də	9
@@ -28166,6 +28139,7 @@ cəza müddəti başa	6
 cəza məhkəməsində hakim	7
 cəza nəzərdə tutan	20
 cəza tədbirləri görülüb	6
+cəza tətbiq olunur	6
 cəza verilə bilməz	6
 cəza çəkməkdən azad	9
 cəzalandırılması ilə bağlı	11
@@ -28383,7 +28357,6 @@ da bir çoxları	8
 da bir çoxu	11
 da bir şey	31
 da bir şeyi	6
-da bir-biri ilə	9
 da birmənalı olaraq	8
 da biz bu	10
 da biz bunu	6
@@ -28653,6 +28626,7 @@ da elə bununla	8
 da elə buradan	6
 da elə həmin	22
 da elə o	22
+da elə onun	6
 da etiraf edib	20
 da etiraf edir	21
 da etiraf edirlər	9
@@ -30162,6 +30136,7 @@ daha sonra atası	6
 daha sonra avropa	8
 daha sonra azərbaycan	62
 daha sonra azərbaycana	6
+daha sonra azərbaycanda	6
 daha sonra azərbaycanın	17
 daha sonra aşağı	6
 daha sonra bakı	14
@@ -30335,6 +30310,7 @@ daha ucuz başa	25
 daha ucuz idi	9
 daha ucuz qiymətə	32
 daha ucuz və	16
+daha uyğun olduğunu	6
 daha uzaq daha	6
 daha uzaq məsafələrə	7
 daha uzun bir	12
@@ -30711,6 +30687,7 @@ daha çox varlı	7
 daha çox vaxt	75
 daha çox və	35
 daha çox vəsait	19
+daha çox vətəndaş	6
 daha çox xal	6
 daha çox xaricdən	6
 daha çox xarici	32
@@ -31460,6 +31437,7 @@ daxil olmaqla əksər	7
 daxil olmaqla ən	17
 daxil olmaqla əsas	7
 daxil olmasa da	7
+daxil olması barədə	6
 daxil olması ilə	56
 daxil olması nəticəsində	16
 daxil olması və	25
@@ -31620,6 +31598,7 @@ dağ yamaclarında rast	7
 dağ yamaclarında və	7
 dağ yolları ilə	6
 dağ yolu ilə	6
+dağ çayları və	6
 dağ ətəyində yerləşir	9
 dağ-meşə torpaqları yayılmışdır	9
 dağ-çəmən torpaqları yayılmışdır	6
@@ -31646,6 +31625,7 @@ dağlıq qarabağ da	11
 dağlıq qarabağ danışıqlar	6
 dağlıq qarabağ danışıqları	7
 dağlıq qarabağ danışıqlarında	6
+dağlıq qarabağ danışıqlarının	6
 dağlıq qarabağ erməniləri	17
 dağlıq qarabağ ermənilərinin	21
 dağlıq qarabağ ermənilərinə	9
@@ -32273,6 +32253,7 @@ deməli həm də	21
 deməli hər şey	10
 deməli mən də	6
 deməliyik ki bu	11
+deməliyəm ki biz	6
 deməliyəm ki bu	19
 deməsindən asılı olmayaraq	20
 deməsinə görə bu	7
@@ -32370,6 +32351,7 @@ desə də bu	12
 desək səhv etmərik	9
 desək yəqin ki	12
 desələr də bu	6
+desəm ki mən	6
 desən gözləmək olar	16
 detal budur ki	7
 detalları ilə bağlı	11
@@ -33109,6 +33091,7 @@ deyən yap sədrinin	6
 deyən yoxdur ki	9
 deyən şöbə müdiri	7
 deyən əli əhmədov	16
+deyəndə bunu nəzərdə	6
 deyəndə ilk növbədə	9
 deyəndə ki bu	8
 deyəndə nə demək	8
@@ -35166,6 +35149,7 @@ dövlətinin və xalqının	10
 dövlətinin yaranması ilə	10
 dövlətinin əsası qoyuldu	6
 dövlətinə və xalqına	6
+dövlətlər arasında iqtisadi	6
 dövlətlər beynəlxalq təşkilatlar	6
 dövlətlər birliyinə mdb	10
 dövlətlər də var	7
@@ -35541,6 +35525,7 @@ dünya miqyasında böyük	11
 dünya miqyasında tanınan	7
 dünya miqyasında tanınmış	10
 dünya miqyasında ən	19
+dünya mirası siyahısına	6
 dünya müharibəsi başa	25
 dünya müharibəsi başlananda	10
 dünya müharibəsi başlayanda	22
@@ -35846,11 +35831,13 @@ dünyanın əksər ölkələri	8
 dünyanın əksər ölkələrində	64
 dünyanın ən aparıcı	23
 dünyanın ən ağıllı	6
+dünyanın ən ağır	6
 dünyanın ən bahalı	58
 dünyanın ən böyük	467
 dünyanın ən demokratik	10
 dünyanın ən dinamik	8
 dünyanın ən dərin	9
+dünyanın ən dəyərli	6
 dünyanın ən geniş	11
 dünyanın ən görkəmli	9
 dünyanın ən gözəl	78
@@ -35992,8 +35979,10 @@ dünən media mərkəzində	8
 dünən müsavat partiyası	8
 dünən müsavat partiyasının	21
 dünən məlum olub	10
+dünən məlumat aldıq	6
 dünən məsələ ilə	29
 dünən mətbuat konfransı	14
+dünən mətbuat şurasının	6
 dünən nəsimi rayon	7
 dünən prezident ilham	30
 dünən redaksiyamıza gələn	6
@@ -36483,7 +36472,6 @@ də bir çox	236
 də bir çoxları	18
 də bir şey	32
 də bir şeyə	9
-də bir-biri ilə	13
 də birinci növbədə	7
 də birləşmiş ştatlar	6
 də birmənalı deyil	9
@@ -36526,6 +36514,7 @@ də bu dövrdə	22
 də bu dövrün	6
 də bu dünyada	9
 də bu dəfə	31
+də bu dəqiqə	6
 də bu fikirdədir	9
 də bu fikirdəyəm	6
 də bu fikirlə	8
@@ -36566,6 +36555,7 @@ də bu kəndin	9
 də bu layihə	8
 də bu layihənin	8
 də bu layihəyə	7
+də bu millətin	6
 də bu mövzu	8
 də bu mövzuda	23
 də bu mövzuya	6
@@ -36944,6 +36934,7 @@ də elə budur	61
 də elə buna	20
 də elə bundadır	14
 də elə bundan	13
+də elə burada	6
 də elə deyil	6
 də elə düşünmüşdüm	6
 də elə gəlir	13
@@ -37000,6 +36991,7 @@ də faktiki olaraq	21
 də fikir mübadiləsi	10
 də fikirləşirəm ki	9
 də fiziki cəhətdən	6
+də fransa və	6
 də fövqəladə hallar	14
 də fürsətdən istifadə	10
 də fəal iştirak	39
@@ -38006,6 +37998,7 @@ də xüsusi maraq	6
 də xüsusi olaraq	12
 də xüsusi qeyd	20
 də xüsusi vurğulamaq	6
+də xüsusi xidmət	6
 də xüsusi yer	22
 də xüsusi yeri	6
 də xüsusi əhəmiyyət	11
@@ -38038,6 +38031,7 @@ də yaxşı deyildi	16
 də yaxşı getmir	6
 də yaxşı hal	9
 də yaxşı inkişaf	7
+də yaxşı insan	6
 də yaxşı nəticə	6
 də yaxşı olacaq	9
 də yaxşı olar	12
@@ -38303,6 +38297,7 @@ də əsas məqsəd	6
 də əsas məsələ	6
 də əsas verir	7
 də əsas yer	6
+də əsassız deyil	6
 də əsasən bu	10
 də əslində bu	12
 də ətraf mühitin	9
@@ -39648,6 +39643,7 @@ edilən elektrik enerjisinin	8
 edilən hücum nəticəsində	7
 edilən hər bir	29
 edilən hər hansı	22
+edilən hər iki	6
 edilən maddəsi ilə	7
 edilən məlumata görə	11
 edilən məlumatlara görə	16
@@ -40882,6 +40878,7 @@ el adətinə görə	10
 el arasında belə	13
 el arasında bir	8
 el arasında bu	10
+el arasında böyük	6
 el arasında ona	9
 el dilində desək	7
 el içində verilişində	6
@@ -40928,6 +40925,7 @@ elan etsə də	28
 elan olunacaq və	8
 elan olunan ittiham	10
 elan olunandan sonra	18
+elan olundu ki	6
 elan olundu və	18
 elan olunduqdan sonra	36
 elan olunmaqla barəsində	8
@@ -40987,6 +40985,7 @@ elektrik stansiyalarının payına	6
 elektrik stansiyalarının tikintisi	12
 elektrik stansiyası fəaliyyət	8
 elektrik stansiyası inşa	6
+elektrik stansiyası tikmək	6
 elektrik stansiyası və	11
 elektrik stansiyasında baş	8
 elektrik stansiyasının aes	7
@@ -41025,6 +41024,7 @@ elm adamları da	10
 elm adamları ilə	10
 elm adamları tərəfindən	13
 elm adamları və	13
+elm adamı kimi	6
 elm həm də	8
 elm kimi qəbul	6
 elm mədəniyyət incəsənət	6
@@ -41673,6 +41673,7 @@ elə şeydir ki	7
 elə şeylər var	26
 elə ən başdan	6
 elə ən böyük	10
+elə ən yaxşı	6
 eləcə də abş	17
 eləcə də ali	8
 eləcə də avropa	31
@@ -41744,6 +41745,7 @@ eləcə də prezident	6
 eləcə də qadın	6
 eləcə də qara	6
 eləcə də qaz	7
+eləcə də qlobal	6
 eləcə də qonşu	13
 eləcə də qədim	6
 eləcə də regional	7
@@ -41880,17 +41882,13 @@ eosen in ipr	7
 epitel ilə örtülüdür	6
 eradan əvvəl ıv	10
 eradan əvvəl ıı	8
-eradan əvvəl ııı	7
 eramızdan əvvəl dördüncü	6
 eramızdan əvvəl vı	9
 eramızdan əvvəl vıı	10
 eramızdan əvvəl ıv	6
 eramızdan əvvəl ıı	17
-eramızdan əvvəl ııı	27
-eramızdan əvvəl ııı-ıı	6
 eramızın ilk əsrlərində	10
 eramızın ıı əsrində	6
-eramızın ııı əsrində	6
 eranın ilk əsrlərində	8
 ergenekon işi ilə	10
 ergenekon işi üzrə	19
@@ -41968,6 +41966,7 @@ erməni soyqırımı barədə	7
 erməni soyqırımı haqqında	13
 erməni soyqırımı iddiaları	15
 erməni soyqırımı iddialarının	7
+erməni soyqırımı iddiası	6
 erməni soyqırımı ilə	82
 erməni soyqırımı kimi	8
 erməni soyqırımı məsələsini	6
@@ -42067,6 +42066,7 @@ ermənistan gürcüstan və	12
 ermənistan hökuməti bu	6
 ermənistan hələ də	14
 ermənistan həm də	21
+ermənistan hərbi hava	6
 ermənistan ilə azərbaycan	10
 ermənistan istisna olmaqla	17
 ermənistan isə bu	7
@@ -42125,6 +42125,7 @@ ermənistan və onun	8
 ermənistan və qarabağ	7
 ermənistan və rusiya	42
 ermənistan və türkiyə	25
+ermənistan və ya	6
 ermənistan və ətraf	8
 ermənistan xarici işlər	122
 ermənistan xarici siyasət	8
@@ -42238,6 +42239,7 @@ etdi ki azərbaycanda	17
 etdi ki azərbaycanın	13
 etdi ki bakı	7
 etdi ki belə	13
+etdi ki beynəlxalq	6
 etdi ki bir	22
 etdi ki biz	12
 etdi ki bizim	10
@@ -43974,6 +43976,7 @@ eyni zamanda mədəniyyət	6
 eyni zamanda məktəb	7
 eyni zamanda məlum	7
 eyni zamanda mən	18
+eyni zamanda məşhur	6
 eyni zamanda nadir	9
 eyni zamanda naxçıvan	10
 eyni zamanda nazir	7
@@ -44095,6 +44098,7 @@ eynulla fətullayevin işi	21
 eynulla fətullayevin işinə	9
 eynulla fətullayevin narkotik	6
 eynulla fətullayevin və	7
+eynulla fətullayevin vəkili	6
 eynulla fətullayevlə bağlı	29
 eynulla fətullayevə qarşı	23
 eynulla ilə bağlı	7
@@ -44334,7 +44338,6 @@ fakültəsinin elmi məcmuəsi	6
 fakültəsinin elmi şurasının	8
 fakültəsinin ilk dekanı	6
 fakültəsinin qiyabi şöbəsinə	7
-fakültəsinin ııı kurs	7
 fakültəsinə daxil olan	8
 fakültəsinə daxil olaraq	8
 fakültəsinə daxil oldu	17
@@ -44526,7 +44529,6 @@ fikirləri ilə də	7
 fikirləri ilə razı	7
 fikirləri ilə tanış	18
 fikirləri yer alıb	8
-fikirləri üst-üstə düşür	6
 fikirlərin əsassız olduğunu	11
 fikirlərini açıq şəkildə	7
 fikirlərini bu cür	6
@@ -44616,6 +44618,7 @@ film musiqisi albomu	7
 film mədəniyyət və	6
 film nümayiş etdirilib	17
 film nümayiş etdirilmişdir	8
+film nümayiş etdiriləcək	6
 film nümayiş olunub	18
 film tənqidçilər tərəfindən	23
 film və seriallarda	6
@@ -45072,6 +45075,7 @@ futbolun inkişafı ilə	7
 futbolun inkişafına dair	7
 futbolunun canlı əfsanəsi	10
 futbolunun inkişafı üçün	7
+futbolçu daha sonra	6
 futbolçu karyerasına son	7
 futbolçu karyerasını başa	11
 futbolçu karyerasını bitirdikdən	8
@@ -46555,6 +46559,7 @@ görüşdə ikitərəfli əlaqələrin	8
 görüşdə iştirak edib	6
 görüşdə iştirak edən	43
 görüşdə iştirak etmiş	6
+görüşdə müzakirə edilən	6
 görüşdə müzakirə olunan	7
 görüşdə qarşılıqlı maraq	7
 görüşdə çıxış edən	21
@@ -46681,9 +46686,6 @@ görə bir sıra	39
 görə bir vampir	6
 görə bir zamanlar	7
 görə bir çox	93
-görə bir-birindən fərqlənir	17
-görə bir-birindən fərqlənirlər	12
-görə bir-birindən fərqlənən	18
 görə biraz tezdir	6
 görə birinci yeri	18
 görə birləşmiş ştatlar	9
@@ -46763,6 +46765,7 @@ görə bu çox	11
 görə bu ölkə	9
 görə bu ölkədə	27
 görə bu ölkənin	20
+görə bu ölkəyə	6
 görə bu üç	7
 görə bu şəhərdə	9
 görə bu ərazidə	9
@@ -46920,6 +46923,7 @@ görə də dünyada	12
 görə də dünyanın	9
 görə də dünən	6
 görə də düşünmürəm	6
+görə də düşünürük	6
 görə də düşünürəm	46
 görə də dərhal	9
 görə də ehtimal	9
@@ -47236,6 +47240,7 @@ görə hər şey	21
 görə hər şeyin	9
 görə hərbi hissənin	7
 görə hərbi xidmətdən	6
+görə hətta bir	6
 görə həyat yoldaşı	9
 görə icra başçısı	24
 görə icra başçısının	13
@@ -47331,6 +47336,7 @@ görə minnətdarlığımı bildirirəm	7
 görə minnətdarlığını bildirdi	19
 görə minnətdarlığını bildirib	65
 görə minnətdarlığını bildirmişdir	6
+görə minnətdarlığını bildirən	6
 görə müdafiə naziri	10
 görə müdafiə nazirliyinin	15
 görə mükafata layiq	7
@@ -47607,6 +47613,7 @@ göstərdiyi igidliklərə görə	6
 göstərdiyi igidliyə görə	9
 göstərdiyi illər ərzində	11
 göstərdiyi müddət ərzində	9
+göstərdiyi qayğı və	6
 göstərdiyi qəhrəmanlığa görə	10
 göstərdiyi səylərə görə	8
 göstərdiyi xidmətlərinə görə	8
@@ -48048,6 +48055,7 @@ gücləndirilmiş iş rejimində	39
 gücləndirilmiş iş rejiminə	31
 gücləndirilməsi ilə bağlı	22
 gücləndirilməsi məqsədi ilə	7
+gücləndirilməsinə xidmət edir	6
 gücləndirilməsinə xidmət edən	7
 gücləndirmək məqsədi ilə	16
 gücləndirmək üçün istifadə	9
@@ -48362,6 +48370,7 @@ gün kifayət qədər	8
 gün kimi aydın	17
 gün kimi aydındır	36
 gün kimi qeyd	13
+gün koma vəziyyətində	6
 gün kürt yatır	13
 gün matəm elan	9
 gün mövcud olan	14
@@ -48414,6 +48423,7 @@ gün təşkil edir	15
 gün uzaqda deyil	18
 gün uğurla davam	11
 gün var sabah	9
+gün var əsrə	6
 gün vaxt istədi	7
 gün vaxt verib	9
 gün və sabah	27
@@ -48565,7 +48575,6 @@ günlük mühasirədən sonra	7
 günlük qida ehtiyatımız	8
 günlük səfər çərçivəsində	7
 günlər baş verən	13
-günlər bir-birinin ardınca	8
 günlər cəbhə xəttində	6
 günlər daha da	8
 günlərdə bakı şəhər	7
@@ -48632,7 +48641,6 @@ günü qeyd olunub	7
 günü qeyd olunur	31
 günü səhər saatlarında	7
 günü səhər tezdən	11
-günü trend-ə verilən	9
 günü və gələcəyi	19
 günü və sabahı	10
 günü və ya	12
@@ -49275,6 +49283,7 @@ gənclər təşkilatları da	7
 gənclər təşkilatları ilə	24
 gənclər təşkilatları və	10
 gənclər təşkilatı ilə	9
+gənclər təşkilatının rəhbəri	6
 gənclər təşkilatının sədr	18
 gənclər təşkilatının sədri	85
 gənclər təşkilatının üzvləri	8
@@ -49925,6 +49934,7 @@ hakimiyyətinin başçısı nizami	9
 hakimiyyətinin başçısı qəzənfər	10
 hakimiyyətinin başçısı rauf	13
 hakimiyyətinin başçısı süleyman	11
+hakimiyyətinin başçısı tahir	6
 hakimiyyətinin başçısı tofiq	8
 hakimiyyətinin başçısı təyin	55
 hakimiyyətinin başçısı vaqif	13
@@ -50197,7 +50207,6 @@ hamının qəbul etdiyi	6
 hamınızı həlak edəcək	8
 hamısı bir ağızdan	10
 hamısı bir yerdə	13
-hamısı bir-biri ilə	6
 hamısı boş şeydir	6
 hamısı demək olar	14
 hamısı deyir ki	6
@@ -50377,6 +50386,7 @@ haqda heç vaxt	9
 haqda hüquq-mühafizə orqanlarına	12
 haqda hər gün	7
 haqda hər hansı	17
+haqda ilk dəfə	6
 haqda isə heç	8
 haqda kifayət qədər	11
 haqda məlumat daxil	10
@@ -51099,6 +51109,7 @@ hazırlığı həyata keçirilir	7
 hazırlığı ilə bağlı	10
 hazırlığı ilə məşğul	19
 hazırlığı vəziyyətinə gətirilib	6
+haşiyə çıxaraq qeyd	6
 haşım bəy vəzirov	13
 hech bir shey	7
 hech bir zaman	8
@@ -51280,7 +51291,6 @@ hesablamaq üçün istifadə	6
 hesablamağa imkan verir	7
 hesablanması ilə bağlı	6
 hesabları ilə məğlub	11
-hesablı heç-heçə ilə	12
 hesablı inamlı qələbə	6
 hesablı məğlubiyyətdən sonra	9
 hesablı qələbə ilə	26
@@ -51295,7 +51305,6 @@ hesabı ilə bitdi	9
 hesabı ilə bərabərə	38
 hesabı ilə darmadağın	11
 hesabı ilə geridə	6
-hesabı ilə heç-heçə	6
 hesabı ilə irəlidə	7
 hesabı ilə məğlub	350
 hesabı ilə qalib	293
@@ -51995,6 +52004,7 @@ heç bir zərər	45
 heç bir çərçivəyə	8
 heç bir çətinlik	48
 heç bir ödəniş	12
+heç bir öhdəlik	6
 heç bir ölkə	90
 heç bir ölkədə	39
 heç bir ölkənin	37
@@ -52080,6 +52090,7 @@ heç birini qəbul	20
 heç birinin adı	9
 heç birinə cavab	12
 heç birinə əməl	9
+heç bu barədə	6
 heç bu da	13
 heç bu haqda	7
 heç bu qədər	16
@@ -52594,8 +52605,6 @@ heç şübhə yoxdur	16
 heç şübhəm yoxdur	8
 heç şübhəsiz bu	28
 heç şübhəsiz ki	165
-heç-heçə edib və	7
-heç-heçə ilə başa	11
 hicri qəməri tarixi	14
 hicri tarixi ilə	27
 hicri təqvimi ilə	14
@@ -52908,6 +52917,7 @@ hövsan olimpiya idman	6
 hövzəsinin sahəsi isə	49
 hövzəsinin ümumi sahəsi	7
 hövzəsinə aid olan	9
+hövzəsinə daxil olan	6
 hüceyrələrdən təşkil olunmuşdur	6
 hücum edib onu	11
 hücum edib və	15
@@ -53473,6 +53483,7 @@ həbs qətimkan tədbirini	6
 həbs qətimkan tədbirinin	27
 həbs təhlükəsi ilə	7
 həbs və sürgün	6
+həbs və ya	6
 həbs-qətimkan tədbiri seçib	29
 həbs-qətimkan tədbiri seçilib	67
 həbs-qətimkan tədbirinin dəyişdirilməsi	13
@@ -53582,6 +53593,7 @@ həddən artıq isti	12
 həddən artıq sərt	6
 həddən artıq yüklənməsi	6
 həddən artıq yüksək	16
+həddən artıq yüksəkdir	6
 həddən artıq çox	64
 həddən artıq çoxdur	28
 hədiyyələr təqdim edib	9
@@ -53942,6 +53954,7 @@ hələ də bərpa	8
 hələ də bəzi	27
 hələ də cavab	18
 hələ də ciddi	16
+hələ də cinayət	6
 hələ də davam	212
 hələ də dözür	7
 hələ də dünya	12
@@ -54154,7 +54167,6 @@ hələ uşaq yaşlarından	34
 hələ uşaqlıq illərindən	9
 hələ vaxt var	7
 hələ xvı əsrdə	11
-hələ xvııı əsrdə	9
 hələ xx əsrin	19
 hələ xıx əsrdə	14
 hələ xıx əsrdən	6
@@ -54238,6 +54250,7 @@ həm də avropanın	14
 həm də avtomobil	6
 həm də axı	9
 həm də ayrı-ayrı	17
+həm də ayrıca	6
 həm də az	8
 həm də azadlıq	13
 həm də azərbaycan	169
@@ -54262,7 +54275,6 @@ həm də bildirir	7
 həm də bilik	7
 həm də bioloji	7
 həm də bir	274
-həm də bir-birinə	7
 həm də birbaşa	9
 həm də biz	20
 həm də bizi	7
@@ -54621,6 +54633,7 @@ həm də xaricdəki	6
 həm də xaricdən	23
 həm də xarici	130
 həm də xaricində	7
+həm də xaricə	6
 həm də xeyli	12
 həm də xoş	7
 həm də xristian	8
@@ -55275,6 +55288,7 @@ hər bir dişi	19
 hər bir dövlət	66
 hər bir dövlətdə	11
 hər bir dövlətin	80
+hər bir dövrdə	6
 hər bir dövrün	8
 hər bir element	9
 hər bir elementin	8
@@ -55536,6 +55550,7 @@ hər dəfə bakıya	8
 hər dəfə belə	12
 hər dəfə bir	53
 hər dəfə bu	53
+hər dəfə bunu	6
 hər dəfə daha	7
 hər dəfə də	150
 hər dəfə eyni	15
@@ -58464,6 +58479,7 @@ idxal olunan məhsulların	6
 idxal olunan ərzaq	7
 idxal və ixrac	19
 idxalı ilə bağlı	10
+idxalı və ixracı	6
 ifa edilmiş və	7
 ifa edir ki	6
 ifa edir və	21
@@ -58860,7 +58876,6 @@ iki tipə bölünür	7
 iki tərəf arasında	44
 iki tərəf arasındakı	9
 iki tərəf ağır	7
-iki tərəf bir-birini	8
 iki tərəf bu	10
 iki tərəf də	26
 iki tərəf öz	14
@@ -58979,6 +58994,7 @@ ikinci bir şəxs	6
 ikinci böyük şəhəri	32
 ikinci böyük şəhəridir	7
 ikinci dil kimi	6
+ikinci dövlət dili	6
 ikinci dövrədə dünya	8
 ikinci dünya müharibələri	6
 ikinci dünya müharibəsi	389
@@ -59051,6 +59067,7 @@ ikinci qrup əlil	11
 ikinci qrupa aid	7
 ikinci qrupa daxil	8
 ikinci qrupa isə	8
+ikinci rejissor kimi	6
 ikinci sarı vərəqə	9
 ikinci sezonun sonunda	6
 ikinci seçki dairəsi	11
@@ -60783,7 +60800,6 @@ ilin çox hissəsini	8
 ilin çox vaxtı	8
 ilin ötən dövrü	17
 ilin ötən dövründə	16
-ilin ııı rübündə	7
 ilin ən böyük	29
 ilin ən isti	11
 ilin ən soyuq	10
@@ -60825,6 +60841,7 @@ ilk azərbaycan operası	6
 ilk azərbaycanlı alimdir	6
 ilk azərbaycanlı qadın	7
 ilk ağla gələn	13
+ilk ağıla gələn	6
 ilk baxışda belə	8
 ilk baxışda elə	7
 ilk baxışda çox	6
@@ -60938,7 +60955,6 @@ ilk dəfə xarici	7
 ilk dəfə xv	7
 ilk dəfə xvı	7
 ilk dəfə xvıı	8
-ilk dəfə xvııı	7
 ilk dəfə xıv	6
 ilk dəfə xıx	12
 ilk dəfə yeni	15
@@ -61734,6 +61750,7 @@ ilə bağlı insan	6
 ilə bağlı inzibati	11
 ilə bağlı iqtisadi	6
 ilə bağlı iran	16
+ilə bağlı iranın	6
 ilə bağlı irəli	16
 ilə bağlı irəliləyiş	7
 ilə bağlı islahatların	8
@@ -62114,6 +62131,7 @@ ilə bağlı yaradılmış	20
 ilə bağlı yaranan	50
 ilə bağlı yaranmış	62
 ilə bağlı yaranmışdır	22
+ilə bağlı yaranıb	6
 ilə bağlı yaxın	11
 ilə bağlı yaydığı	33
 ilə bağlı yayılan	74
@@ -62229,11 +62247,10 @@ ilə bir sıraya	6
 ilə bir vaxta	6
 ilə bir vaxtda	8
 ilə bir yerdə	130
+ilə bir yerdədir	6
 ilə bir yerə	8
 ilə bir çox	103
 ilə bir əlaqəsi	9
-ilə bir-biri ilə	9
-ilə bir-birinə bağlı	6
 ilə birbaşa bağlı	16
 ilə birbaşa bağlıdır	20
 ilə birbaşa əlaqə	11
@@ -62915,7 +62932,6 @@ ilə keçirilən tədbirdə	18
 ilə keçən məhkəmə	6
 ilə keçən prosesdə	10
 ilə kifayət qədər	29
-ilə kimi bir-birinə	7
 ilə kimi bu	15
 ilə kimi burada	7
 ilə kimi davam	36
@@ -63263,6 +63279,7 @@ ilə qalib gəlmişdir	111
 ilə qalib gələn	14
 ilə qalib gələrək	29
 ilə qanun və	11
+ilə qarabağ münaqişəsinin	6
 ilə qarışdırmaq olmaz	10
 ilə qarışır və	7
 ilə qarşıdurmaya girən	9
@@ -63903,25 +63920,7 @@ ilə özünü göstərir	21
 ilə ümid partiyası	6
 ilə ümummilli lider	9
 ilə ünsiyyət qurmaq	8
-ilə üst-üstə düşdü	10
-ilə üst-üstə düşmür	19
-ilə üst-üstə düşməsi	11
-ilə üst-üstə düşür	99
-ilə üst-üstə düşürdü	23
-ilə üst-üstə düşən	16
 ilə üsyançılar arasında	18
-ilə üz-üzə gəldi	46
-ilə üz-üzə gəlib	13
-ilə üz-üzə gəlir	11
-ilə üz-üzə gələcək	13
-ilə üz-üzə qalacaq	7
-ilə üz-üzə qalan	24
-ilə üz-üzə qalmışdı	7
-ilə üz-üzə qalıb	20
-ilə üz-üzə qalır	8
-ilə üz-üzə qoydu	6
-ilə üz-üzə qoyub	9
-ilə üz-üzə qoyur	6
 ilə üzbəüz yerləşən	10
 ilə üzeyir hacıbəyov	7
 ilə üzləşib və	6
@@ -63951,7 +63950,6 @@ ilə əhatə olunub	70
 ilə əhatə olunublar	10
 ilə əhatə olunur	43
 ilə əks etdirir	8
-ilə əl-ələ verib	8
 ilə əlamətdar oldu	11
 ilə əlamətdar olmuşdur	6
 ilə əlamətdar olub	11
@@ -64273,6 +64271,7 @@ imkanlarından istifadə etmək	8
 imkanlarından istifadə etməklə	8
 imkanlarını daha da	28
 imkanlarını səfərbər edib	9
+imkanlarının artırılması üçün	6
 imkanlarının daha da	13
 imkanlarının məhdud olduğunu	6
 imkanı da var	6
@@ -65179,6 +65178,7 @@ inkişafına güclü təkan	32
 inkişafına gətirib çıxardı	6
 inkişafına gətirib çıxarır	7
 inkişafına heç bir	7
+inkişafına həsr edib	6
 inkişafına həsr etmiş	9
 inkişafına həsr etmişdir	8
 inkişafına həsr olunmuş	11
@@ -65517,7 +65517,6 @@ insanlar arasında çox	9
 insanlar arasında ən	10
 insanlar bir neçə	7
 insanlar bir çox	8
-insanlar bir-biri ilə	9
 insanlar bu cür	11
 insanlar bu dünyada	10
 insanlar bu gün	12
@@ -65581,7 +65580,6 @@ insanları özünə cəlb	9
 insanların bir naməlum	6
 insanların bir qismi	10
 insanların bir çoxu	9
-insanların bir-biri ilə	9
 insanların bu cür	8
 insanların böyük bir	12
 insanların böyük əksəriyyəti	17
@@ -66535,6 +66533,7 @@ islahatların aparılması və	8
 islahatların aparılması üçün	8
 islahatların davam etdirilməsi	6
 islahatların həyata keçirilməsi	31
+islahatların həyata keçirilməsində	6
 islahatların həyata keçirilməsini	7
 islahatların həyata keçirilməsinə	12
 islahatçı ölkə elan	9
@@ -66594,6 +66593,7 @@ islam şurası məclisinin	7
 islam əməkdaşlıq təşkilatı	25
 islam əməkdaşlıq təşkilatının	16
 islama heç bir	7
+islamın ilk dövrlərində	6
 islamın müqəddəs kitabı	11
 ismayıl bəy oğlu	7
 ismayıl bəy qaspıralının	7
@@ -69158,6 +69158,7 @@ işləri aparıldıqdan sonra	6
 işləri aparılmış və	21
 işləri aparılsa da	6
 işləri aparılıb və	14
+işləri aparılıb yaşıllıq	6
 işləri aparılır və	12
 işləri artıq başa	11
 işləri barədə məlumat	18
@@ -69725,6 +69726,7 @@ işıq və qaz	8
 işıq və su	11
 işıq və ya	8
 işıq üzü gördü	99
+işıq üzü gördükdən	6
 işıq üzü gördüyü	6
 işıq üzü görmüş	60
 işıq üzü görmüşdü	34
@@ -69958,6 +69960,7 @@ jurnalının təsisçisi və	6
 jurnalının üz qabığında	12
 kabineti tərəfindən təsdiq	14
 kabineti yanında içərişəhər	7
+kabinetinin müvafiq qərarı	6
 kabinetinin mətbuat xidmətinin	16
 kabinetinin qərarı ilə	27
 kabinetinin qərarına əsasən	16
@@ -70485,6 +70488,7 @@ keçirir və bu	21
 keçirmiş və bu	10
 keçirmə və ya	7
 keçirmək barədə qərar	18
+keçirmək haqda qərar	6
 keçirmək mümkün deyil	23
 keçirmək mümkün olacaq	6
 keçirmək mümkün olmayacaq	10
@@ -70605,6 +70609,8 @@ keçməsini təmin edir	8
 keçməsinin qarşısını almaq	14
 keçməsinə baxmayaraq bu	16
 keçməsinə baxmayaraq hələ	18
+keçməsinə imkan verir	6
+keçməsinə səbəb oldu	6
 keçməsinə səbəb olmuşdur	6
 keçməsinə səbəb olub	7
 keçməyə hazır olan	12
@@ -71209,6 +71215,7 @@ ki bizim ölkədə	23
 ki bizim öz	7
 ki bizim üçün	43
 ki bizə bu	9
+ki bizə də	6
 ki bizə heç	11
 ki bizə qarşı	7
 ki bmt baş	12
@@ -72042,6 +72049,7 @@ ki eynulla fətullayevin	21
 ki facebook sosial	8
 ki faktiki olaraq	19
 ki faktla bağlı	23
+ki faktlarla bağlı	6
 ki fevral ayında	7
 ki filan qədər	9
 ki filan yerdə	8
@@ -72277,6 +72285,7 @@ ki hər kəs	130
 ki hər kəsin	35
 ki hər nə	10
 ki hər sahədə	6
+ki hər tərəfdən	6
 ki hər yeni	7
 ki hər yerdə	42
 ki hər yerində	8
@@ -73074,6 +73083,7 @@ ki qarabağ məsələsinin	15
 ki qarabağ problemi	18
 ki qarabağ problemini	6
 ki qarabağ probleminin	17
+ki qarabağda müharibə	6
 ki qarabağla bağlı	8
 ki qardaş türkiyə	7
 ki qardaş ölkə	10
@@ -73133,6 +73143,7 @@ ki referendumla bağlı	9
 ki regionların sosial-iqtisadi	16
 ki rus dilində	8
 ki rus dilini	6
+ki rusiya artıq	6
 ki rusiya bu	24
 ki rusiya cənubi	9
 ki rusiya da	12
@@ -73397,7 +73408,6 @@ ki xocalı soyqırımı	18
 ki xocalı soyqırımını	6
 ki xocalı soyqırımının	12
 ki xvıı əsrin	6
-ki xvııı əsrin	9
 ki xx əsr	6
 ki xx əsrin	30
 ki xxı əsrdə	14
@@ -73405,7 +73415,6 @@ ki xüsusi xidmət	12
 ki xüsusilə də	8
 ki xıx əsrdə	10
 ki xıx əsrin	22
-ki xııı əsrin	6
 ki xətai rayon	7
 ki xəzər dənizində	10
 ki xəzər dənizinin	16
@@ -73580,7 +73589,6 @@ ki üç il	6
 ki ılham əliyev	55
 ki ılham əliyevin	20
 ki ıı dünya	9
-ki ııı ixtisas	7
 ki şimali koreya	8
 ki şəhər icra	6
 ki şəhərin mərkəzində	20
@@ -73990,7 +73998,6 @@ kimi bir ölkədə	16
 kimi bir şey	137
 kimi bir şeydi	16
 kimi bir şeydir	161
-kimi bir-birinə çox	7
 kimi biz bir	6
 kimi biz də	31
 kimi bizdə də	15
@@ -74904,6 +74911,7 @@ kitabda deyilir ki	7
 kitabda qeyd olunur	7
 kitabda yer alan	16
 kitabda öz əksini	10
+kitablar və məqalələr	6
 kitabları işıq üzü	24
 kitabları nəşr olunmuşdur	16
 kitabları nəşr olunub	7
@@ -75196,7 +75204,6 @@ km ən dərin	11
 km ən enli	8
 km-dən çox olan	11
 km-lik yürüşdə iştirak	8
-km-ə qədər olan	6
 knyaz aslanın qızlar	6
 koalisiya qüvvələri tərəfindən	8
 koalisiya qüvvələrinə qarşı	10
@@ -75351,6 +75358,7 @@ komissiyasının sədri əli	16
 komissiyasının tqdk mətbuat	13
 komissiyasının tqdk sədri	19
 komissiyasının üzvləri ilə	7
+komissiyasının üzvü deputat	6
 komissiyasının üzvü idi	8
 komissiyasının üzvü kimi	6
 komissiyasının üzvü olmuşdur	33
@@ -75681,7 +75689,6 @@ kq çəki dərəcəsində	70
 kq çəkiyə malik	24
 kq çəkiyə sahib	8
 kq şimal kq	35
-kq-a qədər olur	16
 kral ailəsi ilə	12
 kral ailəsinin üzvləri	8
 kral ailəsinin üzvü	6
@@ -75786,6 +75793,7 @@ kökü istifadə edilir	11
 kökündə nə dayanır	6
 kökündən həll etmək	9
 kökünü kəsmək üçün	18
+kölgə sala bilməz	6
 kölgə salmaq üçün	10
 kölgə salmağa cəhd	6
 kölgə salmağa çalışır	6
@@ -76403,6 +76411,7 @@ kəndin keçmiş adı	17
 kəndin qədim adı	6
 kəndin tarixi ilə	6
 kəndin yaranma tarixi	6
+kəndin yaxınlığında yerləşən	6
 kəndin yerləşdiyi coğrafi	7
 kəndin yuxarı hissəsində	7
 kəndin əhalisi əsasən	17
@@ -76906,6 +76915,7 @@ lakin çox zaman	8
 lakin ötən il	7
 lakin ötən əsrin	6
 lakin əfsuslar olsun	6
+lakin əgər bu	6
 lakin əksər hallarda	15
 lakin əldə olunan	7
 lakin əminəm ki	9
@@ -76995,6 +77005,7 @@ layihələrin icrası ilə	7
 layihələrin reallaşması üçün	7
 layihələrindən biri də	9
 layihələrindən biri olan	7
+layihələrini həyata keçirmək	6
 layihələrinin həyata keçirilməsi	25
 layihələrinin həyata keçirilməsində	10
 layihələrinin maliyyələşdirilməsi ilə	7
@@ -77209,6 +77220,7 @@ leave me alone	6
 lehinə casusluqda ittiham	6
 lehinə səs verdi	10
 lehinə səs verib	27
+lehinə səs verməyə	6
 lehinə səs verən	9
 lehinə və əleyhinə	13
 leksik və qrammatik	8
@@ -77272,6 +77284,7 @@ lideri ayətullah seyid	10
 lideri ayətullah əli	11
 lideri bildirib ki	8
 lideri deyib ki	11
+lideri doku umarov	6
 lideri dövlət baxçalı	14
 lideri dövlət bağçalı	8
 lideri dəniz baykal	16
@@ -77633,6 +77646,7 @@ mahiyyətindən irəli gəlir	9
 mahiyyətini bir daha	7
 mahiyyətini təşkil edir	10
 mahmud bəy mahmudbəyov	8
+mahmud hacıyev deyir	6
 mahmud hacıyev isə	7
 mahmud və məryəm	15
 mahmud xoca behbudi	7
@@ -77963,6 +77977,7 @@ manat pul verir	9
 manat pul və	24
 manat pul ödəyib	7
 manat pulunu və	7
+manat rüşvət alıb	6
 manat rüşvət tələb	9
 manat sığorta haqqı	19
 manat sərf olunub	8
@@ -78042,6 +78057,7 @@ mane olan əsas	16
 mane oldu və	8
 mane olduğuna görə	6
 mane olmamaq üçün	10
+mane olmaq istəyib	6
 mane olmaq istəyir	7
 mane olmaq istəyən	8
 mane olmaq üçün	70
@@ -78097,7 +78113,6 @@ maraqlara xidmət edən	11
 maraqları da var	6
 maraqları ilə bağlı	10
 maraqları ilə bağlıdır	7
-maraqları ilə üst-üstə	10
 maraqları naminə istifadə	8
 maraqları ola bilər	7
 maraqları olan bir	6
@@ -78826,6 +78841,7 @@ meşələrin ümumi sahəsi	7
 meşələrində rast gəlinir	10
 mhp başqanı dövlət	9
 mhp lideri dövlət	21
+mhp millət vəkili	6
 microsoft şirkəti tərəfindən	6
 mikroavtobusa çırpılması nəticəsində	9
 mikrodalğa arxa plan	6
@@ -79540,6 +79556,7 @@ mingəçevir su anbarında	16
 mingəçevir su anbarının	21
 mingəçevir su elektrik	7
 mingəçevir şəhər icra	37
+mingəçevir şəhər polis	6
 mingəçevir şəhər sakini	15
 mingəçevir şəhərində anadan	6
 mini daimi iş	8
@@ -79671,6 +79688,7 @@ miqdarının iqlim normasına	13
 miqrantlara hüquqi yardım	17
 miqrasiya ilə bağlı	9
 miqrasiya xidmətinin rəisi	7
+miqrasiya xidmətinə müraciət	6
 miqyası o qədər	13
 miqyasında ən sürətlə	8
 miqyasını daha da	6
@@ -79861,10 +79879,6 @@ mm və eni	8
 mm yağıntı düşür	62
 mm ölçüdə düzbucaqlı	6
 mm ölçüdə olan	11
-mm-ə qədər olan	15
-mm-ə qədər olub	8
-mm-ə qədər olur	13
-mm-ə qədər uzunluqda	7
 mmc ilə bağlı	6
 mmc tikinti şirkəti	8
 mmc tikinti şirkətinin	17
@@ -80233,7 +80247,6 @@ mövqeyi ilə bağlıdır	9
 mövqeyi ilə seçilən	21
 mövqeyi ilə tanınan	10
 mövqeyi ilə tanış	6
-mövqeyi ilə üst-üstə	13
 mövqeyi kimi qəbul	12
 mövqeyi ondan ibarətdir	11
 mövqeyimiz bundan ibarətdir	8
@@ -81151,6 +81164,7 @@ müharibə şəraitində yaşayan	17
 müharibə şəraitində yaşayır	6
 müharibə əlilləri və	6
 müharibədə həlak olan	8
+müharibədə həlak olmuş	6
 müharibədə itkin düşmüş	6
 müharibədə iştirak edən	7
 müharibədə iştirak etmiş	6
@@ -82864,6 +82878,7 @@ müzakirə olundu və	12
 müzakirə olunduqdan sonra	7
 müzakirə olunduğunu deyib	6
 müzakirə olunmuş və	7
+müzakirə olunsa da	6
 müzakirə olunub və	37
 müzakirə olunur ki	6
 müzakirə olunur və	17
@@ -84018,6 +84033,7 @@ məktub daxil olub	19
 məktub göndərdi və	8
 məktub göndərir və	8
 məktub müəllifi yazır	7
+məktub və ya	6
 məktub yazaraq ona	7
 məktub yazdı və	7
 məktub yazır və	12
@@ -84170,7 +84186,6 @@ məktəbləri ilə əməkdaşlıq	8
 məktəblərin bakalavr pilləsinə	6
 məktəblərin maddi-texniki bazasının	6
 məktəblərin magistratura pilləsinə	10
-məktəblərin ııı ixtisas	11
 məktəblərində rus dili	7
 məktəblərində son zəng	6
 məktəblərində təhsil alan	18
@@ -84468,6 +84483,7 @@ məlumata görə tədbir	6
 məlumata görə tədbirdə	17
 məlumata görə təkcə	10
 məlumata görə tərəflər	6
+məlumata görə vaxtilə	6
 məlumata görə xarici	9
 məlumata görə xətai	10
 məlumata görə yanvarın	13
@@ -85239,6 +85255,7 @@ mən yaxşı oğlanam	6
 mən yeni müsavat	6
 mən yenə deyirəm	10
 mən yenə də	57
+mən yüz faiz	6
 mən zarafat etdim	8
 mən zarafat etmirəm	9
 mən çalışıram ki	6
@@ -86933,6 +86950,7 @@ mətbuatda dərc olunub	9
 mətbuatda işıq üzü	6
 mətbuatda müntəzəm çap	11
 mətbuatda müntəzəm çıxış	21
+mətbuatda mütəmadi olaraq	6
 mətbuatda vaxtaşırı çıxış	9
 mətbuatda yayılan məlumatlara	6
 mətbuatda yazılar dərc	9
@@ -87422,6 +87440,7 @@ namizədliyini qeydə almayıb	6
 namizədliyinin irəli sürülməsi	19
 namizədliyinin irəli sürüləcəyi	8
 namizədlər üçün bərabər	6
+namizədlər üçün test	6
 namizədlərdən heç biri	11
 namizədlərin irəli sürülməsi	25
 namizədlərin qeydə alınması	8
@@ -88147,6 +88166,7 @@ necə qiymətləndirirsiniz və	6
 necə qiymətləndirmək olar	17
 necə reaksiya verdiyini	7
 necə reaksiya verəcəyi	7
+necə reaksiya verəcəyini	6
 necə təsir edib	6
 necə təsir edir	13
 necə təsir edə	9
@@ -89652,6 +89672,7 @@ nə qədər real	8
 nə qədər realdır	7
 nə qədər rüşvət	11
 nə qədər sadə	8
+nə qədər sevdiyini	6
 nə qədər siyasi	7
 nə qədər səhv	7
 nə qədər səmimi	14
@@ -89810,6 +89831,7 @@ nə əbədi deyil	6
 nə əhəmiyyəti var	12
 nə əlaqəsi var	31
 nə əldə edə	11
+nə əldə etmək	6
 nə əli kərimli	6
 nəcib və xeyirxah	7
 nəcəf bəy vəzirov	22
@@ -90523,6 +90545,7 @@ nəzarət edə bilmir	17
 nəzarət edən bir	10
 nəzarət edən dövlət	9
 nəzarət edən və	6
+nəzarət edən xüsusi	6
 nəzarət etmək idi	8
 nəzarət etmək imkanı	15
 nəzarət etmək lazımdır	7
@@ -90811,6 +90834,7 @@ nəşriyyatında işıq üzü	11
 nəşriyyatında çap olunan	6
 nəşriyyatında çap olunmuşdur	8
 nəşriyyatında çap olunub	12
+nəşriyyatının baş redaktoru	6
 nəşrlərin həyata keçirilməsi	7
 o adam deyiləm	7
 o adam ki	6
@@ -91088,6 +91112,7 @@ o cümlədən onun	26
 o cümlədən orta	6
 o cümlədən prezident	10
 o cümlədən qadın	6
+o cümlədən qadınlara	6
 o cümlədən qafqaz	6
 o cümlədən qarabağ	17
 o cümlədən qonşu	6
@@ -92876,7 +92901,6 @@ olar ki çox	14
 olar ki çılpaq	7
 olar ki ölkənin	9
 olar ki öz	9
-olar ki üst-üstə	8
 olar ki üçdə	7
 olar ki əgər	7
 olar ki əksər	25
@@ -92929,7 +92953,6 @@ olaraq bir qədər	9
 olaraq bir sıra	37
 olaraq bir yerdə	6
 olaraq bir çox	51
-olaraq bir-biri ilə	9
 olaraq birinci və	9
 olaraq biz bu	17
 olaraq biz də	18
@@ -93599,6 +93622,7 @@ olduğu üçün qəbul	9
 olduğu üçün son	6
 olduğu üçün verilmişdir	6
 olduğu üçün və	13
+olduğu üçün yeni	6
 olduğu üçün çox	25
 olduğu üçün öz	10
 olduğu üçün özünü	6
@@ -94039,6 +94063,7 @@ olmadığını dilə gətirib	6
 olmadığını etiraf edir	7
 olmadığını etiraf etdi	7
 olmadığını göstərmək üçün	7
+olmadığını iddia edib	6
 olmadığını iddia edir	23
 olmadığını iddia edirlər	11
 olmadığını iddia edən	7
@@ -94507,6 +94532,7 @@ olmayan bir hadisə	7
 olmayan bir məsələ	6
 olmayan bir neçə	16
 olmayan bir sıra	15
+olmayan bir yerdə	6
 olmayan bir çox	25
 olmayan bir ölkə	6
 olmayan bir ölkədə	7
@@ -94930,6 +94956,7 @@ olunan məhsul və	6
 olunan məlumata görə	11
 olunan məlumatlara görə	14
 olunan məlumatlara əsasən	8
+olunan məsələlər barədə	6
 olunan məsələlərdən biri	20
 olunan məsələlərlə bağlı	7
 olunan qanun layihəsi	9
@@ -94986,6 +95013,7 @@ olunmaması ilə bağlı	13
 olunmaması ilə bağlıdır	7
 olunmaq hüququ əldə	14
 olunmaq təhlükəsi ilə	8
+olunmaqda davam edir	6
 olunmaqla barəsində məhkəmənin	8
 olunması barədə də	7
 olunması barədə məlumat	8
@@ -95255,6 +95283,7 @@ olur ki ermənilər	9
 olur ki ermənistan	6
 olur ki hakimiyyət	8
 olur ki heç	10
+olur ki hökumət	6
 olur ki həmin	58
 olur ki hər	26
 olur ki hətta	12
@@ -95880,7 +95909,6 @@ onlar bir sıra	19
 onlar bir tərəfdən	8
 onlar bir yerdə	23
 onlar bir çox	23
-onlar bir-biri ilə	17
 onlar bizim üçün	9
 onlar bu addımı	11
 onlar bu barədə	17
@@ -96183,8 +96211,6 @@ onları bir neçə	18
 onları bir qədər	8
 onları bir yerə	6
 onları bir çox	7
-onları bir-biri ilə	6
-onları bir-birindən ayırmaq	7
 onları daha da	25
 onları daha çox	21
 onları görən kimi	8
@@ -96268,8 +96294,8 @@ onların bir çoxu	82
 onların bir çoxunu	8
 onların bir çoxunun	27
 onların bir ümumi	6
-onların bir-biri ilə	14
 onların biri də	6
+onların bu addımı	6
 onların bu cür	17
 onların bu evlilikdən	6
 onların bu hərəkətləri	6
@@ -96383,6 +96409,7 @@ onların təhlükəsizliyini təmin	7
 onların təklif etdiyi	7
 onların təlim-tərbiyəsi ilə	9
 onların tələblərini yerinə	10
+onların təmsil etdiyi	6
 onların tərkibində olan	12
 onların valideynləri ilə	8
 onların vasitəsi ilə	23
@@ -97484,7 +97511,6 @@ ordusu darmadağın edildi	10
 ordusu ilə birlikdə	21
 ordusu ilə döyüşə	8
 ordusu ilə qarşılaşdı	6
-ordusu ilə üz-üzə	7
 ordusu komandanı nuru	8
 ordusu məğlub edildi	13
 ordusu məğlub oldu	8
@@ -98636,6 +98662,7 @@ pensiyalarının orta aylıq	10
 pensiyalarının sığorta hissəsinin	11
 pensiyanın baza hissəsi	11
 pensiyası alan şəxslərin	15
+pensiyasının baza hissəsinin	6
 pentaqon rəhbəri deyib	7
 pentaqon rəhbəri robert	8
 people jurnalı tərəfindən	6
@@ -100056,6 +100083,7 @@ pulsuz hüquqi yardım	6
 pulsuz olsa da	6
 pulsuz tibbi yardım	6
 pulu almaq üçün	6
+pulu ilə bağlı	6
 pulu qazanmaq üçün	7
 pulu var idi	6
 pulu yox idi	8
@@ -100102,7 +100130,6 @@ pərdə asmaq üçün	20
 pəri mükafatına layiq	8
 pərviz əliyev şahmat	60
 pərvizin yad dildə	8
-q-a qədər olur	9
 qab parçaları aşkar	6
 qab qırıqları tapılmışdır	9
 qabaqcadan əlbir olan	10
@@ -100273,7 +100300,6 @@ qafqaz albaniyasının maddi	6
 qafqaz albaniyasının siyasi	6
 qafqaz araşdırmalar mərkəzinin	7
 qafqaz boru kəməri	11
-qafqaz cəbhəsi ııı	21
 qafqaz dağlarının cənub	11
 qafqaz institutunun direktoru	8
 qafqaz islam ordusu	130
@@ -100866,6 +100892,7 @@ qarabağ müharibəsi dövründə	15
 qarabağ müharibəsi iştirakçısı	25
 qarabağ müharibəsi veteranları	9
 qarabağ müharibəsi veteranı	23
+qarabağ müharibəsi veteranıdır	6
 qarabağ müharibəsi zamanı	34
 qarabağ müharibəsi şəhidi	13
 qarabağ müharibəsi əlili	29
@@ -101912,7 +101939,6 @@ qaza olan tələbatının	9
 qazana bilmədi və	7
 qazana bilməsə də	9
 qazanan ən gənc	7
-qazanaraq yarım-finala adladı	6
 qazanc mənbəyi kimi	8
 qazanc məqsədi ilə	6
 qazanc əldə edir	9
@@ -102261,6 +102287,7 @@ qeyri-üzvi kimya institutunun	7
 qeyri-üzvi maddələrdən üzvi	6
 qeyri-ənənəvi inanclardan təhlükəli	9
 qeyri-ərzaq mallarının qiymətləri	6
+qht nümayəndələri ilə	6
 qht rəhbərləri və	6
 qht təmsilçiləri ilə	6
 qida ilə təmin	18
@@ -103234,6 +103261,7 @@ qırmızı yaşıl və	15
 qırmızı zolağın ortasında	6
 qırmızı əmək bayrağı	140
 qırmızımtıl və ya	12
+qırx gün qırx	6
 qırx gün sonra	7
 qırx ildən çox	7
 qırx ilə yaxın	7
@@ -103762,7 +103790,6 @@ qəbələ rayon icra	6
 qəbələ rayon sakini	7
 qəbələ rls ilə	9
 qəbələ ıv beynəlxalq	9
-qəbələ ııı beynəlxalq	10
 qəbələdə keçirilən beynəlxalq	8
 qəddafi rejiminə qarşı	7
 qəddafi və onun	9
@@ -104366,7 +104393,6 @@ qələbə kimi təqdim	6
 qələbə münasibəti ilə	12
 qələbə münasibətilə təbrik	25
 qələbə qazanacağı təqdirdə	6
-qələbə qazanaraq yarım-finala	6
 qələbə qazandı və	34
 qələbə qazandıqdan sonra	10
 qələbə qazanmaq üçün	18
@@ -105205,6 +105231,7 @@ rauf mirqədirov isə	7
 raundun ilk oyunları	10
 rayon daxili işlər	12
 rayon dindarları dini	10
+rayon dövlət yol	6
 rayon dəniz neft	10
 rayon fövqəladə hallar	46
 rayon gənclər və	22
@@ -105270,7 +105297,6 @@ rayon prokurorluğunda azərbaycan	17
 rayon prokurorluğunda cinayət	81
 rayon prokurorluğundan ans	13
 rayon prokurorluğundan isə	8
-rayon prokurorluğundan trend-ə	6
 rayon prokurorluğundan verilən	64
 rayon prokurorluğunun müstəntiqi	17
 rayon prokurorluğunun əməkdaşları	18
@@ -105541,6 +105567,7 @@ reaksiya verə bilər	9
 reaksiyada iştirak edən	7
 reaksiyalar baş verir	7
 reaksiyalara səbəb olur	7
+reaksiyası belə oldu	6
 reaksiyası necə olacaq	7
 reaksiyasına səbəb oldu	9
 reaksiyasına səbəb olub	11
@@ -105591,8 +105618,10 @@ redaksiyamıza müraciət edən	51
 redaksiyamıza müraciət edərək	15
 redaksiyamıza məktubla müraciət	7
 redaksiyamıza məlumat verən	32
+redaksiyamıza verdiyi məlumata	6
 redaksiyamıza zəng edən	13
 redaksiyamıza zəng edərək	17
+redaksiyamıza zəng vuran	6
 redaksiyamıza şikayət məktubu	7
 redaksiyamızla əlaqə saxlayan	21
 redaksiyamızla əlaqə saxlayaraq	21
@@ -105826,6 +105855,7 @@ respublikamızda eləcə də	6
 respublikamızda fəaliyyət göstərən	9
 respublikamızda həyata keçirilən	13
 respublikamızda ilk dəfə	15
+respublikamızda və xarici	6
 respublikamızın bir sıra	6
 respublikamızın bir çox	15
 respublikamızın bütün bölgələrində	8
@@ -106202,6 +106232,7 @@ ruhuna uyğun olaraq	9
 ruhunda tərbiyə edilməsi	6
 ruhunda tərbiyə olunmasında	8
 ruhunu şad etsin	8
+ruhunu əks etdirən	6
 rum rəqəmləri ilə	6
 rumıniya macarıstan və	6
 rumıniya prezidenti trayan	25
@@ -106235,6 +106266,7 @@ rus dilini bilməyən	7
 rus dilini də	10
 rus dilini mükəmməl	10
 rus dilini yaxşı	7
+rus dilini öyrənməyə	6
 rus dilinin tədrisi	9
 rus dilinə tərcümə	73
 rus dilinə tərcüməsi	6
@@ -107002,6 +107034,7 @@ rənglər üstünlük təşkil	6
 rəngsiz və ya	6
 rəngə qədər dəyişir	9
 rəqabət apara bilmir	7
+rəqabət apara biləcək	6
 rəqabət aparmaq üçün	6
 rəqabət qabiliyyətliliyinə görə	7
 rəqabətə girə biləcək	6
@@ -107065,6 +107098,7 @@ rəsmi internet saytında	29
 rəsmi internet səhifəsi	6
 rəsmi internet səhifəsində	22
 rəsmi internet səhifəsinə	6
+rəsmi istərsə də	6
 rəsmi ittiham irəli	17
 rəsmi moskva bu	8
 rəsmi moskva ilə	6
@@ -107655,6 +107689,7 @@ sahəsi üzrə bir	6
 sahəsi üzrə ixtisaslaşmış	8
 sahəsində aparılan islahatlar	8
 sahəsində baş verən	12
+sahəsində bilik və	6
 sahəsində bir neçə	18
 sahəsində bir sıra	71
 sahəsində bir çox	35
@@ -108479,10 +108514,12 @@ sevincimiz kədəri kədərimizdir	7
 sevincinə səbəb oldu	8
 sevincinə səbəb olub	7
 sevindirici haldır ki	128
+sevinirəm ki azərbaycan	6
 sevinirəm ki bu	10
 sevir və onun	9
 sevən bir insan	10
 sevən hər bir	8
+sevən hər kəs	6
 sexi fəaliyyət göstərir	6
 seyid cəfər pişəvəri	11
 seyid cəfər pişəvərinin	8
@@ -108514,6 +108551,7 @@ seçilməsi də təsadüfi	7
 seçilməsi heç də	6
 seçilməsi ilə bağlı	28
 seçilməsi münasibətilə təbrik	12
+seçilməsi üçün keçirilən	6
 seçilməsinə qoyulan məhdudiyyətin	14
 seçilməsinə qoyulan qadağanın	9
 seçilməyiniz münasibətilə sizi	8
@@ -108919,6 +108957,7 @@ sisteminin bir hissəsi	12
 sisteminin bir hissəsidir	8
 sisteminin daha da	12
 sisteminin hər bir	8
+sisteminin inkişaf etdirilməsi	6
 sisteminin inkişafı üçün	7
 sisteminin köməyi ilə	7
 sisteminin qurulması üçün	9
@@ -109476,13 +109515,6 @@ sm və daha	7
 sm və eni	29
 sm çəkiləri isə	13
 sm çəkisi isə	29
-sm-ə bərabər olmuşdur	9
-sm-ə qədər ola	8
-sm-ə qədər olan	50
-sm-ə qədər olub	17
-sm-ə qədər olur	20
-sm-ə qədər uzunluqda	13
-sm-ə qədər ölçülər	9
 snayper tüfəngi ilə	8
 snayperlərin geri çəkilməsi	6
 socar brendi altında	9
@@ -109553,6 +109585,7 @@ son dərəcə bağlı	7
 son dərəcə böyük	22
 son dərəcə ciddi	12
 son dərəcə diqqətli	13
+son dərəcə dəqiq	6
 son dərəcə ehtiyatla	6
 son dərəcə ehtiyatlı	13
 son dərəcə faydalı	10
@@ -109588,7 +109621,6 @@ son günlər azərbaycanda	12
 son günlər azərbaycanın	7
 son günlər baş	14
 son günlər bir	7
-son günlər bir-birinin	9
 son günlər bu	16
 son günlər cəbhə	10
 son günlər daha	13
@@ -109978,7 +110010,6 @@ sonra bir qədər	12
 sonra bir sıra	84
 sonra bir çox	128
 sonra bir şey	9
-sonra bir-birinin ardınca	9
 sonra birgə mətbuat	7
 sonra biz bu	11
 sonra biz də	7
@@ -110318,6 +110349,7 @@ sonra mən bu	13
 sonra mən də	17
 sonra mən ona	7
 sonra mənə qarşı	10
+sonra mənə zəng	6
 sonra məsələ ilə	8
 sonra mətbuat konfransı	14
 sonra mətbuat konfransında	7
@@ -110607,7 +110639,6 @@ sonu necə olacaq	9
 sonu və xx	15
 sonu və ya	25
 sonu xvı əsrin	7
-sonu xvııı əsrin	8
 sonu xx əsrin	53
 sonu xıx əsrin	10
 sonuna kimi azərbaycan	9
@@ -111559,6 +111590,7 @@ söz azadlığı var	9
 söz azadlığı və	35
 söz azadlığı yoxdur	7
 söz azadlığı üzrə	7
+söz azadlığına görə	6
 söz azadlığına qarşı	18
 söz azadlığına zidd	8
 söz azadlığını müdafiə	20
@@ -112520,6 +112552,7 @@ səbəbdən də biz	6
 səbəbdən də bu	32
 səbəbdən də bütün	9
 səbəbdən də bəzi	8
+səbəbdən də hakimiyyət	6
 səbəbdən də hökumət	6
 səbəbdən də həmin	24
 səbəbdən də hər	10
@@ -112859,6 +112892,7 @@ sədrliyi ilə qəsdən	16
 sədərək ticarət mərkəzində	19
 sədərək ticarət mərkəzinin	10
 sədərək və binə	9
+səfa poladov və	6
 səfir bildirib ki	22
 səfir deyib ki	22
 səfir diplomatik rütbəsi	7
@@ -113673,6 +113707,7 @@ sərin qışda isə	7
 sərkisyan deyib ki	11
 sərlövhəli məqalə dərc	8
 sərmayə qoyuluşu və	6
+sərnişin avtobusu ilə	6
 sərnişin təyyarəsi qəzaya	7
 sərnişin və yük	23
 sərnişin xəsarət alıb	7
@@ -113970,6 +114005,7 @@ tam başa çatdıqdan	7
 tam başa çatdırılması	8
 tam başa çatdırılıb	10
 tam başqa bir	12
+tam bir xaos	6
 tam bərpa olunub	7
 tam cavab verir	33
 tam cavab verən	14
@@ -114036,6 +114072,7 @@ tam yeni bir	10
 tam çevrilmə ilə	7
 tam çılpaqlığı ilə	15
 tam şəkildə bərpa	7
+tam şəkildə bərqərar	6
 tam şəkildə həyata	10
 tam şəkildə təmin	31
 tam şəkildə yenidən	7
@@ -114217,6 +114254,7 @@ tao te çinq	6
 tapa bilmir və	8
 tapa bilmədikləri üçün	8
 tapa bilmədiyi üçün	13
+tapa bilmədiyim üçün	6
 tapa bilməzsən ki	6
 tapa bilər və	6
 tapançadan atəş açaraq	6
@@ -115409,9 +115447,6 @@ transxəzər qaz kəmərinin	18
 tranzit kimi istifadə	8
 tranzit ölkə kimi	27
 trend-in məlumatına görə	126
-trend-ə bildirib ki	23
-trend-ə bildiriblər ki	8
-trend-ə verilən məlumata	60
 trilyon dollar olan	7
 trilyon dollar təşkil	6
 trilyon kub metr	6
@@ -115962,6 +115997,7 @@ türkiyədə baş vermiş	8
 türkiyədə baş verən	18
 türkiyədə belə bir	7
 türkiyədə bir neçə	7
+türkiyədə bir qrup	6
 türkiyədə bir çox	7
 türkiyədə ergenekon işi	7
 türkiyədə fəaliyyət göstərən	33
@@ -116363,6 +116399,7 @@ təcrübə mübadiləsinin aparılması	6
 təcrübə onu göstərir	7
 təcrübə yolu ilə	10
 təcrübədən çıxış edərək	7
+təcrübəli və peşəkar	6
 təcrübələr göstərdi ki	6
 təcrübələr göstərir ki	6
 təcrübəsi də var	8
@@ -116491,6 +116528,7 @@ tədbirləri nəticəsində narkotiklərlə	21
 tədbirləri nəticəsində onların	7
 tədbirləri nəticəsində onun	19
 tədbirləri nəticəsində oğurluq	10
+tədbirləri nəticəsində oğurluqda	6
 tədbirləri nəticəsində oğurluğu	7
 tədbirləri nəticəsində əlavə	10
 tədbirlərin davam etdirilməsi	7
@@ -116653,7 +116691,6 @@ təhlükə altında olduğunu	14
 təhlükə hesab edir	11
 təhlükə həddində olanlar	13
 təhlükə ilə bağlı	11
-təhlükə ilə üz-üzə	14
 təhlükə kimi qəbul	6
 təhlükə mənbəyi hesab	6
 təhlükə mənbəyi kimi	11
@@ -116685,8 +116722,6 @@ təhlükəsi altında olan	13
 təhlükəsi barədə xəbərdarlıq	6
 təhlükəsi ilə bağlı	35
 təhlükəsi ilə qarşı-qarşıya	13
-təhlükəsi ilə üz-üzə	61
-təhlükəsi ilə üz-üzədir	29
 təhlükəsi ilə üzləşib	29
 təhlükəsi ilə üzləşirlər	7
 təhlükəsi ilə üzləşmiş	7
@@ -118207,6 +118242,7 @@ tərəfindən bakı şəhər	6
 tərəfindən baş nazir	7
 tərəfindən baş verən	6
 tərəfindən belə bir	18
+tərəfindən bir il	6
 tərəfindən bir neçə	46
 tərəfindən bir qədər	6
 tərəfindən bir sıra	33
@@ -118514,6 +118550,7 @@ tərəfindən qəbul edilməyib	6
 tərəfindən qəbul edilə	13
 tərəfindən qəbul ediləcək	7
 tərəfindən qəbul edilən	67
+tərəfindən qəbul olunacaq	6
 tərəfindən qəbul olunan	26
 tərəfindən qəbul olundu	10
 tərəfindən qəbul olunmadı	6
@@ -119427,6 +119464,7 @@ təşkil edilən beynəlxalq	9
 təşkil edilən bir	7
 təşkil edilən bu	15
 təşkil edilən mərasimdə	6
+təşkil edir amma	6
 təşkil edir bu	25
 təşkil edir ki	137
 təşkil edir lakin	17
@@ -119853,6 +119891,7 @@ ukraynanın baş naziri	13
 ukraynanın bir çox	6
 ukraynanın keçmiş baş	16
 ukraynanın keçmiş prezidenti	8
+ukraynanın odessa şəhərində	6
 ukraynanın paytaxtı kiyevdə	7
 ukraynanın sabiq baş	11
 ukraynanın xalq artisti	6
@@ -120234,6 +120273,7 @@ uzun olsa da	8
 uzun sözün qısası	55
 uzun sürmədi və	7
 uzun sürən ağır	11
+uzun sürən bir	6
 uzun sürən danışıqlardan	7
 uzun sürən hazırlıqlardan	14
 uzun sürən xəstəlikdən	54
@@ -120292,7 +120332,6 @@ uğraması ilə bağlı	9
 uğrunda apardığı mübarizə	14
 uğrunda apardığı mübarizənin	6
 uğrunda aparılan mübarizə	8
-uğrunda bir-biri ilə	6
 uğrunda canlarından keçmiş	10
 uğrunda canlarından keçən	8
 uğrunda canından keçən	7
@@ -120541,6 +120580,7 @@ uşaq sahibi olmaq	6
 uşaq sürtük uşaq	8
 uşaq valideynlərindən birini	10
 uşaq var idi	7
+uşaq və ailələrə	6
 uşaq və gənclik	7
 uşaq və gənclər	43
 uşaq və gənclərin	17
@@ -120632,6 +120672,7 @@ vacib olan bu	7
 vacib olan digər	7
 vacib olan məsələdir	6
 vacib olan odur	7
+vacib olan şey	6
 vacib olduğunu bildirdi	14
 vacib olduğunu bildirib	13
 vacib olduğunu da	6
@@ -121086,7 +121127,6 @@ vaxt baş verməyəcək	6
 vaxt başqa bir	7
 vaxt belə bir	22
 vaxt bir neçə	18
-vaxt bir-biri ilə	7
 vaxt bu barədə	10
 vaxt bu cür	14
 vaxt bu qədər	32
@@ -121334,6 +121374,7 @@ verdiyi töhfəni yüksək	7
 verdiyi töhfəyə görə	13
 verdiyi vədi yerinə	6
 verdiyi vədləri yerinə	11
+verdiyi vədlərə əməl	6
 verdiyi vədə əməl	11
 verdiyi xəbərə görə	307
 verdiyi xəbərə əsasən	6
@@ -121345,6 +121386,7 @@ verdiyimiz kimi ötən	8
 verdiyini bir daha	8
 verdiyini bəyan edib	12
 verdiyini elan edib	7
+verdiyini etiraf edib	6
 verdiyini iddia edir	6
 verdiyini qeyd edib	13
 verdiyini və bu	9
@@ -121395,6 +121437,7 @@ verilir ki bu	15
 verilir ki o	6
 verilir ki onlar	7
 verilir və bu	23
+verilir və bundan	6
 verilir və həmin	9
 verilir və o	7
 verilir və onlar	7
@@ -121627,6 +121670,7 @@ vermək üçün ilk	7
 vermək üçün istifadə	17
 vermək üçün kifayət	7
 vermək üçün o	6
+vermək üçün ona	6
 vermək üçün onun	7
 vermək üçün xüsusi	6
 vermək şərti ilə	8
@@ -121844,6 +121888,7 @@ vicdan məhbusu müsavat	6
 vicdan məhbusu var	10
 vicdan əzabı çəkir	6
 vicdanı olan hər	6
+vidadi isgəndərli və	6
 video oyun seriyası	8
 video oyun seriyasının	7
 video və audio	12
@@ -121969,19 +122014,12 @@ vı əsrdən başlayaraq	7
 vı əsrin əvvəllərində	8
 vı əsrə aid	14
 vıı cild bakı	8
-vıı və vııı	10
 vıı əsr erməni	14
 vıı əsrdən başlayaraq	8
 vıı əsrin ortalarında	8
 vıı əsrin əvvəllərində	20
 vıı əsrə aid	24
 vıı-vı əsrlərə aid	6
-vııı və ıx	6
-vııı əsrdən başlayaraq	6
-vııı əsrdən etibarən	8
-vııı əsrin ortalarında	7
-vııı əsrin əvvəllərində	8
-vııı əsrə aid	8
 və abad kənd	7
 və abadlıq işləri	69
 və abadlıq işlərinin	10
@@ -122090,6 +122128,7 @@ və asiya ölkələri	10
 və astara rayonlarında	6
 və atası ilə	20
 və atası tərəfindən	8
+və atlantik okeanı	6
 və atəşkəs rejiminin	6
 və avadanlıqlar vasitəsilə	14
 və avadanlıqlarla təchiz	10
@@ -122407,6 +122446,7 @@ və başqa ölkələrin	18
 və başqa ölkələrə	14
 və başqa üzvi	6
 və başqa şeylər	8
+və başqa şüarlar	6
 və başqa şəhərlərdə	29
 və başqa əsərləri	15
 və başqaları bu	30
@@ -122424,6 +122464,7 @@ və başqaları öz	9
 və başqalarını göstərmək	18
 və başqalarını misal	7
 və başqalarının adlarını	13
+və başqalarının adını	6
 və belə bir	148
 və belə davam	7
 və belə demək	9
@@ -122466,6 +122507,7 @@ və beynəlxalq maliyyə	21
 və beynəlxalq miqyasda	7
 və beynəlxalq miqyaslı	6
 və beynəlxalq münasibətlər	38
+və beynəlxalq münasibətlərin	6
 və beynəlxalq məsələlər	27
 və beynəlxalq normalara	7
 və beynəlxalq qurumlar	8
@@ -122565,11 +122607,6 @@ və bir çoxları	13
 və bir çoxu	6
 və bir şey	7
 və bir ədəd	12
-və bir-biri ilə	27
-və bir-birini əvəz	6
-və bir-birinin ardınca	10
-və bir-birinə zidd	9
-və bir-birləri ilə	6
 və biraz da	13
 və birbaşa seçki	8
 və birgə fəaliyyət	8
@@ -122825,6 +122862,7 @@ və bu sevgi	6
 və bu seçim	8
 və bu seçkilərdə	8
 və bu seçkilərin	6
+və bu sistem	6
 və bu sistemin	8
 və bu siyasi	9
 və bu siyasət	24
@@ -122959,6 +122997,7 @@ və bundan əlavə	20
 və bunlar da	17
 və bunların arasında	6
 və bunların hamısı	10
+və bunların hər	6
 və bunların əksəriyyəti	6
 və bunu azərbaycan	8
 və bunu açıq	6
@@ -123119,6 +123158,7 @@ və bəzi insanlar	6
 və bəzi məlumatlara	6
 və bəzi sahələrdə	7
 və bəzi yerlərdə	21
+və bəziləri isə	6
 və bəzək əşyaları	25
 və bəzən bir	8
 və bəzən bu	11
@@ -123612,6 +123652,7 @@ və dövlət idarəçiliyində	7
 və dövlət katibi	26
 və dövlət katibinin	9
 və dövlət neft	13
+və dövlət orqanları	6
 və dövlət orqanlarının	10
 və dövlət qarşısında	8
 və dövlət quruculuğu	146
@@ -124309,6 +124350,7 @@ və ictimaiyyət tərəfindən	10
 və ictimaiyyətlə əlaqələr	50
 və idarə edilməsi	36
 və idarə edir	8
+və idarə edən	6
 və idarə et	9
 və idarə etmə	9
 və idarə etmək	16
@@ -124863,6 +124905,7 @@ və minsk qrupunun	13
 və mirzağa əliyev	6
 və mis birləşmələri	8
 və misirdə baş	14
+və mobil rabitə	6
 və mobil telefon	10
 və mobil telefonu	6
 və mobil telefonunu	9
@@ -125773,6 +125816,7 @@ və onun tətbiqi	12
 və onun uğrunda	12
 və onun varisi	7
 və onun varisləri	10
+və onun varislərinin	6
 və onun vasitəsi	8
 və onun vasitəsilə	21
 və onun vəkili	8
@@ -126102,6 +126146,7 @@ və qlobal enerji	7
 və qlobal səviyyədə	7
 və qlobal təhlükəsizlik	7
 və qonaqlar üçün	7
+və qonşu ölkələr	6
 və qonşu ölkələrdə	10
 və qonşu ölkələrdən	7
 və qonşu ölkələrin	12
@@ -126116,6 +126161,7 @@ və qrammatik cəhətdən	11
 və qrunt suları	14
 və qrunt sularının	11
 və qrup halında	13
+və qrup üzvləri	6
 və qrup şəklində	7
 və qrup əkinlərində	66
 və qul kimi	6
@@ -126181,6 +126227,7 @@ və qərbi almaniya	6
 və qərbi avropa	40
 və qərbi avropada	16
 və qərbi azərbaycan	11
+və qəribə bir	6
 və qəsdən sağlamlığa	12
 və qəti olaraq	8
 və qəti şəkildə	7
@@ -127050,8 +127097,6 @@ və xv əsrdə	7
 və xvı əsrdə	6
 və xvı əsrlərdə	6
 və xvıı əsrin	14
-və xvııı əsrdə	6
-və xvııı əsrin	13
 və xx əsr	8
 və xx əsrdə	11
 və xx əsrin	95
@@ -127073,7 +127118,6 @@ və xıx əsr	6
 və xıx əsrdə	11
 və xıx əsrin	31
 və xıx əsrlərdə	8
-və xııı əsrdə	6
 və xəritəçəkmə komitəsi	17
 və xəritəçəkmə komitəsinin	45
 və xəsarət alan	6
@@ -127645,7 +127689,6 @@ və yaralananlar var	9
 və yaralananların sayı	11
 və yararsız hala	6
 və yardımlı rayonlarında	7
-və yarım-finala adladı	11
 və yarımfinala vəsiqə	13
 və yas mərasimləri	6
 və yas mərasimlərində	7
@@ -127983,8 +128026,6 @@ və üçüncü yerləri	7
 və ıv ixtisas	8
 və ıı dünya	19
 və ıı dərəcəli	12
-və ııı dərəcəli	7
-və ııı ixtisas	7
 və şair kimi	12
 və şam yeməyi	7
 və şaxtalı hava	8
@@ -128788,6 +128829,7 @@ vəziyyət həqiqətən də	6
 vəziyyət ilə bağlı	7
 vəziyyət indi də	6
 vəziyyət kifayət qədər	9
+vəziyyət kritik həddə	6
 vəziyyət müzakirə edilib	16
 vəziyyət müzakirə olunacaq	8
 vəziyyət müzakirə olunub	11
@@ -129189,7 +129231,6 @@ xalqları arasında geniş	8
 xalqları partiyası ilə	6
 xalqlarımız arasında münasibətlərin	8
 xalqlarımız arasında əlaqələrin	7
-xalqlarımızı bir-birinə daha	7
 xalqlarımızı daha da	6
 xalqlarımızın rifahı naminə	9
 xalqların böyük köçü	18
@@ -129443,6 +129484,7 @@ xarici dildə ən	7
 xarici dillər fakültəsinin	8
 xarici dillər institutuna	8
 xarici dillər institutunun	15
+xarici dillər universitetinin	6
 xarici dillərə tərcümə	35
 xarici dövlət borcu	6
 xarici dövlətlər və	6
@@ -129584,6 +129626,7 @@ xarici ölkələrin də	7
 xarici ölkələrin elmi	7
 xarici ölkələrin nüfuzlu	6
 xarici ölkələrin təcrübəsi	7
+xarici ölkələrlə mədəni	6
 xarici ölkələrə də	13
 xarici ölkələrə ixrac	12
 xarici ölkələrə səfər	12
@@ -130147,9 +130190,6 @@ xvı əsrin əvvəllərində	41
 xvı əsrin əvvəllərindən	7
 xvı əsrə aid	34
 xvı əsrə qədər	10
-xvı-xvıı əsrlərə aid	9
-xvı-xvııı əsrlərə aid	8
-xvıı və xvııı	8
 xvıı əsr fransız	7
 xvıı əsrdə inşa	12
 xvıı əsrdə yaşamış	11
@@ -130169,35 +130209,6 @@ xvıı əsrin əvvəllərindən	9
 xvıı əsrin əvvəllərinə	6
 xvıı əsrə aid	40
 xvıı əsrə qədər	11
-xvıı-xvııı əsrlərə aid	14
-xvııı və xıx	11
-xvııı əsr azərbaycan	12
-xvııı əsr və	6
-xvııı əsrdə bu	7
-xvııı əsrdə inşa	8
-xvııı əsrdə qarabağ	10
-xvııı əsrdə yaşamış	10
-xvııı əsrdən etibarən	10
-xvııı əsrin axırlarında	15
-xvııı əsrin birinci	24
-xvııı əsrin ikinci	37
-xvııı əsrin ortalarına	8
-xvııı əsrin ortalarında	60
-xvııı əsrin ortalarından	17
-xvııı əsrin sonları	9
-xvııı əsrin sonlarına	11
-xvııı əsrin sonlarında	34
-xvııı əsrin sonu	33
-xvııı əsrin sonuna	14
-xvııı əsrin sonunda	29
-xvııı əsrin ıı	18
-xvııı əsrin əvvəlində	10
-xvııı əsrin əvvəllərində	54
-xvııı əsrin əvvəllərindən	8
-xvııı əsrin əvvəllərinə	8
-xvııı əsrlərə aid	8
-xvııı əsrə aid	41
-xvııı əsrə qədər	22
 xx əsr azərbaycan	53
 xx əsr dünya	8
 xx əsr ərzində	6
@@ -130233,8 +130244,6 @@ xx əsrin əvvələrində	29
 xx əsrin əvəllərində	12
 xx əsrə aid	6
 xx əsrə qədər	19
-xxx london yay	24
-xxx yay olimpiya	34
 xxı əsr beynəlxalq	6
 xxı əsr mmc	7
 xxı əsr təhsil	16
@@ -130550,7 +130559,6 @@ xüsusiyyətlərini özündə cəmləşdirən	7
 xüsusiyyətlərini özündə əks	11
 xüsusiyyətlərini əks etdirir	9
 xüsusiyyətlərini əks etdirən	8
-xüsusiyyətlərinə görə bir-birindən	8
 xüsusiyyətlərinə malik olan	9
 xüsusiyyətlərinə uyğun olaraq	10
 xüsusiyyətlərə malik idi	6
@@ -130582,8 +130590,6 @@ xı əsrdən başlayaraq	7
 xı əsrin ortalarında	7
 xı əsrin əvvəllərində	13
 xı əsrə aid	22
-xı-xıı əsrlərə aid	6
-xı-xııı əsrlərə aid	7
 xırda buynuzlu heyvan	8
 xırda buynuzlu mal-qara	8
 xırda detallarına qədər	13
@@ -130660,27 +130666,13 @@ xıı əsrin ikinci	6
 xıı əsrin ortalarında	8
 xıı əsrin sonu	11
 xıı əsrə aid	27
-xıı-xııı əsrlərə aid	20
-xııı yay paralimpiya	7
-xııı əsrdə inşa	10
-xııı əsrdə isə	6
-xııı əsrdə monqol	9
-xııı əsrdə monqolların	7
-xııı əsrdə yaşamış	7
-xııı əsrin ikinci	11
-xııı əsrin ortalarında	6
-xııı əsrin sonlarında	6
-xııı əsrin sonu	6
-xııı əsrin əvvəllərində	18
-xııı əsrin əvvəllərinə	8
-xııı əsrə aid	32
-xııı əsrə aiddir	7
-xııı əsrə qədər	9
 xəbər agentliklərinin məlumatına	6
 xəbər agentliklərinə istinadən	23
+xəbər agentliyi isə	6
 xəbər agentliyi məlumat	10
 xəbər agentliyinə istinadən	29
 xəbər aldıq ki	9
+xəbər belə idi	6
 xəbər daxil olub	15
 xəbər göndərdi ki	12
 xəbər göndərir ki	10
@@ -130730,6 +130722,7 @@ xəbərdar edir ki	13
 xəbərdar etmək üçün	17
 xəbərdar etməyə çalışdım	6
 xəbərdar idi və	12
+xəbərdar olsa da	6
 xəbərdarlıq da edib	7
 xəbərdarlıq da edilib	12
 xəbərdarlıq edib ki	93
@@ -130865,6 +130858,7 @@ xəstə olduğuna görə	7
 xəstə olmasına baxmayaraq	7
 xəstə və ya	12
 xəstəlik ilk dəfə	10
+xəstəlik səbəbi ilə	6
 xəstəlik və ya	22
 xəstəlikdən sonra vəfat	12
 xəstəlikdən vəfat edib	9
@@ -131654,6 +131648,7 @@ yaradılmasını təklif etdi	15
 yaradılmasını tələb edir	12
 yaradılmasını tələb edirdi	8
 yaradılmasının əsas məqsədi	12
+yaradılmasının əsası qoyuldu	6
 yaradılmış ilk dəfə	6
 yaradılmış işçi qrupunun	6
 yaradılmış və bu	7
@@ -131784,6 +131779,7 @@ yaratmaq qərarına gəlir	17
 yaratmaq və ya	11
 yaratmaq üçün bir	13
 yaratmaq üçün bu	8
+yaratmaq üçün də	6
 yaratmaq üçün ilk	6
 yaratmaq üçün istifadə	41
 yaratmaq üçün kifayət	7
@@ -131873,8 +131869,6 @@ yarım əsr ərzində	7
 yarım əsrdən artıq	8
 yarım əsrdən çox	16
 yarım əsrdən çoxdur	6
-yarım-final mərhələsinə adladı	7
-yarım-final mərhələsinə vəsiqə	7
 yarımadanın bəzi yerlərində	63
 yarımadasında dəyişkən buludlu	7
 yarımadasında hava dəyişkən	11
@@ -132631,6 +132625,7 @@ yazır ki baş	9
 yazır ki bir	19
 yazır ki bu	113
 yazır ki bundan	6
+yazır ki bununla	6
 yazır ki burada	7
 yazır ki bütün	9
 yazır ki erməni	8
@@ -132968,6 +132963,7 @@ yaşlı fariz bədəlovun	9
 yaşlı həyat yoldaşı	9
 yaşlı nəslin nümayəndələri	18
 yaşlı nəslin nümayəndələrinin	6
+yaşlı olmasına baxmayaraq	6
 yaşlı oğlan və	7
 yaşlı qadın özünü	9
 yaşlı qadınlar arasında	7
@@ -133499,6 +133495,7 @@ yenidən dövlət başçısı	6
 yenidən döyüş meydanına	11
 yenidən fəaliyyətini bərpa	7
 yenidən fəaliyyətə başladı	9
+yenidən fəaliyyətə başlayır	6
 yenidən görmək xoşdur	12
 yenidən gündəmə gəldi	8
 yenidən gündəmə gəlib	31
@@ -133628,6 +133625,7 @@ yenə də son	6
 yenə də tam	7
 yenə də təkrar	11
 yenə də təkrarlayıram	8
+yenə də xüsusi	6
 yenə də çox	17
 yenə də ölkədə	6
 yenə də öz	57
@@ -133723,6 +133721,7 @@ yer üzünün ən	9
 yeraltı piyada keçidi	8
 yeraltı piyada keçidinin	12
 yeraltı qaz anbarlarına	8
+yeraltı su ehtiyatları	6
 yeraltı sular hesabına	10
 yeraltı sularla qidalanır	13
 yeraltı təkan qeydə	12
@@ -133754,6 +133753,7 @@ yerdə qalan bütün	10
 yerdə qalan hissə	8
 yerdə qalan hissəsi	13
 yerdə qalan hissəsini	7
+yerdə qalan əhali	6
 yerdə qalanlar da	6
 yerdə qalanlar isə	10
 yerdə qalanları isə	14
@@ -134367,6 +134367,7 @@ yolu da məhz	7
 yolu da var	6
 yolu da yoxdur	6
 yolu heç də	7
+yolu ilə almaq	6
 yolu ilə alınır	13
 yolu ilə aparılır	10
 yolu ilə aradan	26
@@ -134857,6 +134858,7 @@ yüksək nüfuza malik	11
 yüksək nəticə göstərən	14
 yüksək nəticə əldə	20
 yüksək nəticələr əldə	33
+yüksək oktan ədədli	6
 yüksək oktanlı benzin	6
 yüksək olacağı gözlənilir	6
 yüksək olan bir	6
@@ -134875,6 +134877,7 @@ yüksək olur və	10
 yüksək orden və	9
 yüksək orta aylıq	6
 yüksək pilləsinə qalxıb	7
+yüksək poliqrafik səviyyədə	6
 yüksək post tutan	9
 yüksək potensiala malik	6
 yüksək qan təzyiqi	10
@@ -135105,6 +135108,7 @@ yəhudi ailəsində anadan	17
 yəhudi dövləti ilə	10
 yəhudi icması ilə	6
 yəhudi olduğu üçün	7
+yəhudi və digər	6
 yəhudi və xristian	6
 yəhudi xristian və	7
 yəhudi əsilli azərbaycanlı	7
@@ -136559,6 +136563,7 @@ zərərçəkmiş şəxsin ölümünə	8
 çox diqqət cəlb	13
 çox diqqət mərkəzində	8
 çox diqqət yetirir	9
+çox diqqət çəkir	6
 çox diqqət çəkən	16
 çox diqqəti cəlb	35
 çox diqqəti çəkən	7
@@ -136680,6 +136685,7 @@ zərərçəkmiş şəxsin ölümünə	8
 çox gənc yaşda	7
 çox gənc yaşlarında	10
 çox gənc yaşlarından	13
+çox gərgin bir	6
 çox gərgin idi	10
 çox gərgin və	11
 çox hadisələrin şahidi	6
@@ -136923,6 +136929,7 @@ zərərçəkmiş şəxsin ölümünə	8
 çox olan və	11
 çox olduqda isə	10
 çox olduğu bildirilir	11
+çox olduğu bir	6
 çox olduğu halda	13
 çox olduğu yer	7
 çox olduğu üçün	37
@@ -137606,6 +137613,7 @@ zərərçəkmiş şəxsin ölümünə	8
 çünki hər il	7
 çünki hər kəs	21
 çünki hər şey	31
+çünki hər şeyin	6
 çünki iki ölkə	6
 çünki indi o	6
 çünki indiyə qədər	17
@@ -137923,6 +137931,7 @@ zərərçəkmiş şəxsin ölümünə	8
 çəkiliş qrupu ilə	10
 çəkilişi ilə bağlı	17
 çəkilişi ilə əlaqədar	11
+çəkilişləri ilə bağlı	6
 çəkilişləri ilə məşğul	6
 çəkilmiş dairəvi formalı	7
 çəkilmiş ən yaxşı	7
@@ -138009,10 +138018,8 @@ zərərçəkmiş şəxsin ölümünə	8
 çərçivəsində əməkdaşlıq edir	6
 çərçivəsində ən yüksək	8
 çərşənbə axşamı günü	7
-çərşənbə axşamı trend-ə	14
 çərşənbə axşamı və	11
 çərşənbə günü saat	12
-çərşənbə günü trend-ə	13
 çətin bir dövr	7
 çətin bir iş	12
 çətin bir məsələ	8
@@ -138512,6 +138519,7 @@ zərərçəkmiş şəxsin ölümünə	8
 ölkələri liqasının xüsusi	7
 ölkələri o cümlədən	22
 ölkələri təmsil edən	23
+ölkələri var ki	6
 ölkələri xarici işlər	11
 ölkələri üçün də	10
 ölkələrimiz arasında dostluq	20
@@ -138607,6 +138615,7 @@ zərərçəkmiş şəxsin ölümünə	8
 ölkəmizdə səfərdə olan	91
 ölkəmizdə turizm ili	7
 ölkəmizdə təşkil olunan	6
+ölkəmizdə və dünyada	6
 ölkəmizdə və xaricdə	9
 ölkəmizdə yeni təyin	29
 ölkəmizdəki diplomatik fəaliyyəti	7
@@ -139454,6 +139463,7 @@ zərərçəkmiş şəxsin ölümünə	8
 öz bildiyini edir	7
 öz bilik və	39
 öz biliyi ilə	6
+öz borcunu yerinə	6
 öz boynuna götürdü	8
 öz buğunda bişirilir	11
 öz bəhrəsini verdi	20
@@ -139495,6 +139505,7 @@ zərərçəkmiş şəxsin ölümünə	8
 öz etirazını bildirib	8
 öz etirazını bildirir	8
 öz ev oyunlarını	41
+öz evində saxlayır	6
 öz evini tərk	6
 öz evinə dəvət	6
 öz evlərini tərk	8
@@ -139830,6 +139841,7 @@ zərərçəkmiş şəxsin ölümünə	8
 öz tələbələri ilə	6
 öz tərəfdarları ilə	13
 öz tərəfinə çəkdi	12
+öz tərəfinə çəkir	6
 öz tərəfinə çəkmək	28
 öz tərəfinə çəkməyə	17
 öz tərəfinə çəkə	15
@@ -140017,7 +140029,6 @@ zərərçəkmiş şəxsin ölümünə	8
 öz əvvəlki formasını	8
 öz əvvəlki görkəmini	6
 öz əvvəlki əhəmiyyətini	8
-öz-özümə dedim ki	14
 özbaşınalıq baş alıb	12
 özbaşınalığına qarşı mübarizə	6
 özbəkistan prezidenti islam	24
@@ -140729,6 +140740,7 @@ zərərçəkmiş şəxsin ölümünə	8
 ürək çatışmazlığından vəfat	15
 ürək çatışmazlığından əziyyət	8
 ürəkaçan deyil və	6
+ürəkaçan səviyyədə deyil	6
 ürəkbulanma və qusma	8
 ürəkdən təbrik edir	17
 ürəkdən təbrik edirəm	95
@@ -140749,8 +140761,6 @@ zərərçəkmiş şəxsin ölümünə	8
 üst tərəfdən çılpaq	7
 üst tərəfi tünd	6
 üst və alt	29
-üst-üstə düşür və	13
-üst-üstə düşə bilər	7
 üstdən tünd yaşıl	19
 üstü açılandan sonra	8
 üstü bəzək altı	9
@@ -140866,9 +140876,6 @@ zərərçəkmiş şəxsin ölümünə	8
 üz tutmasına səbəb	7
 üz tutmağa məcbur	12
 üz tutur və	7
-üz-üzə gəldi və	17
-üz-üzə gəlir və	8
-üz-üzə qoya bilər	6
 üzdən də bu	6
 üzeyir bəy hacıbəylinin	6
 üzeyir bəy hacıbəyov	11
@@ -141709,12 +141716,12 @@ zərərçəkmiş şəxsin ölümünə	8
 üçün bir yer	29
 üçün bir yerə	14
 üçün bir yol	41
+üçün bir yoldur	6
 üçün bir çox	180
 üçün bir örnək	7
 üçün bir örnəkdir	6
 üçün bir şans	8
 üçün bir şey	36
-üçün bir-biri ilə	8
 üçün birinci dərəcəli	9
 üçün birinci növbədə	10
 üçün biz də	14
@@ -141878,6 +141885,7 @@ zərərçəkmiş şəxsin ölümünə	8
 üçün daha əhəmiyyətlidir	6
 üçün daha əlverişli	29
 üçün daha əlverişlidir	9
+üçün daimi bir	6
 üçün danışıqlar aparılır	7
 üçün danışıqlar aparır	15
 üçün daxili işlər	15
@@ -142307,6 +142315,7 @@ zərərçəkmiş şəxsin ölümünə	8
 üçün mümkün qədər	7
 üçün münasib bir	8
 üçün münasib gündür	17
+üçün münasib hesab	6
 üçün münasib şərait	10
 üçün münbit zəmin	15
 üçün münbit şərait	46
@@ -142343,6 +142352,7 @@ zərərçəkmiş şəxsin ölümünə	8
 üçün müvafiq şərait	11
 üçün müvafiq şəraitin	6
 üçün müvəqqəti olaraq	11
+üçün müxtəlif bəhanələr	6
 üçün müxtəlif növ	6
 üçün müxtəlif tədbirlər	20
 üçün müxtəlif variantlar	7
@@ -142551,6 +142561,7 @@ zərərçəkmiş şəxsin ölümünə	8
 üçün tikilən yeni	6
 üçün torpaq sahələri	10
 üçün torpaq sahəsi	24
+üçün tutarlı bir	6
 üçün tövsiyə edilmişdir	7
 üçün türkiyə ilə	12
 üçün təbii ki	21
@@ -143062,6 +143073,7 @@ zərərçəkmiş şəxsin ölümünə	8
 ılham əliyev və	29
 ılham əliyev üçün	12
 ılham əliyevin bu	8
+ılham əliyevin yanında	6
 ılham əliyevin şəxsi	9
 ılham əliyevin əmisi	9
 ılham əliyevə müraciət	14
@@ -143118,35 +143130,12 @@ zərərçəkmiş şəxsin ölümünə	8
 ıı təsnifat mərhələsində	7
 ıı və vı	6
 ıı və ıv	13
-ıı və ııı	52
 ıı yarısından etibarən	9
 ıı yay olimpiya	7
 ıı yekaterinanın hakimiyyəti	6
-ıı ııı və	6
-ıı ııı ıv	8
 ıı əsr müəllifi	7
 ıı əsrdə yaşamış	8
 ıı əsrə aid	8
-ııı beynəlxalq elmi	7
-ııı beynəlxalq musiqi	14
-ııı dərəcəli dövlət	9
-ııı dərəcəli müqəddəs	7
-ııı ixtisas qrupu	33
-ııı ixtisas qrupunda	10
-ııı ixtisas qrupunun	7
-ııı kurs tələbəsi	14
-ııı minilliyin sonu	8
-ııı minilliyə aid	16
-ııı növ təyini	9
-ııı ordu hərəkatı	21
-ııı qrup üzrə	24
-ııı viktor emanuel	7
-ııı və ıv	24
-ııı ıv və	6
-ııı əsrin ortalarında	7
-ııı əsrin əvvəllərində	6
-ııı əsrə aid	9
-ııı-ıı minilliklərə aid	9
 şabalıdı və açıq	7
 şaban deyir ki	17
 şabran rayon icra	7
@@ -143686,6 +143675,7 @@ zərərçəkmiş şəxsin ölümünə	8
 şurası avropa birliyi	6
 şurası aş baş	7
 şurası baş katibinin	13
+şurası da bu	6
 şurası fəaliyyət göstərir	11
 şurası həyata keçirir	8
 şurası idarə heyətinin	25
@@ -144500,6 +144490,7 @@ zərərçəkmiş şəxsin ölümünə	8
 şəklində rast gəlinir	28
 şəklində rast gəlir	10
 şəklində təqdim olunur	11
+şəklində təsvir olunur	6
 şəklində təzahür edir	11
 şəklində və ya	12
 şəklində özünü göstərir	13
@@ -144844,6 +144835,7 @@ zərərçəkmiş şəxsin ölümünə	8
 şəxslər eləcə də	8
 şəxslər hadisə yerindən	9
 şəxslər heç bir	7
+şəxslər həm də	6
 şəxslər iştirak edirdilər	6
 şəxslər iştirak edə	7
 şəxslər məsuliyyətə cəlb	9
@@ -145014,6 +145006,7 @@ zərərçəkmiş şəxsin ölümünə	8
 ədəbi tənqid və	7
 ədəbi və bədii	7
 ədəbi və elmi	19
+ədəbi və ictimai	6
 ədəbi və mədəni	10
 ədəbi və siyasi	8
 ədəbi yaradıcılıqla da	6
@@ -145522,6 +145515,7 @@ zərərçəkmiş şəxsin ölümünə	8
 əhəmiyyətli və ya	7
 əhəmiyyətli xüsusiyyətlərindən biri	7
 əhəmiyyətli yer tutur	41
+əhəmiyyətli yer tuturdu	6
 əhəmiyyətli yerə malikdir	7
 əhəmiyyətə malik bir	12
 əhəmiyyətə malik deyil	6
@@ -145634,6 +145628,7 @@ zərərçəkmiş şəxsin ölümünə	8
 əks təqdirdə onlar	6
 əks təqdirdə onu	6
 əks təqdirdə ölkədə	6
+əks tərəfdə isə	6
 əks tərəfində isə	9
 əks-sədaya səbəb oldu	6
 əks-sədaya səbəb olub	6
@@ -146061,6 +146056,7 @@ zərərçəkmiş şəxsin ölümünə	8
 əldə edə bilməyəcəyini	8
 əldə edə bilməyən	26
 əldə edə bilməz	8
+əldə edə bilməzdim	6
 əldə edə bilsin	7
 əldə edə bilsinlər	8
 əldə edə biləcək	9
@@ -146482,6 +146478,7 @@ zərərçəkmiş şəxsin ölümünə	8
 əliyev bəyan edib	9
 əliyev cavab verib	11
 əliyev cavidan amirov	9
+əliyev daha bir	6
 əliyev daha sonra	15
 əliyev dağlıq qarabağ	8
 əliyev dedi ki	26
@@ -147118,6 +147115,7 @@ zərərçəkmiş şəxsin ölümünə	8
 əməkdaşlığın perspektivlərinə dair	9
 əməkdaşlığın uğurla inkişaf	7
 əməkdaşlığın yüksək səviyyədə	8
+əməkdaşlığını davam etdirir	6
 əməkdaşı ağır yaralanmışdır	7
 əməkdaşı deyir ki	7
 əməkdaşı həlak olub	8
@@ -147389,6 +147387,7 @@ zərərçəkmiş şəxsin ölümünə	8
 ən böyük gölüdür	13
 ən böyük göstəricidir	6
 ən böyük günah	8
+ən böyük günahlardan	6
 ən böyük hava	23
 ən böyük hesablı	22
 ən böyük hissəsi	10
@@ -147839,6 +147838,7 @@ zərərçəkmiş şəxsin ölümünə	8
 ən uzun çayıdır	9
 ən uzun ömürlü	14
 ən uğurlu və	10
+ən vacib amil	6
 ən vacib məsələ	28
 ən vacib məsələlərdən	16
 ən vacib olan	22
@@ -148114,6 +148114,7 @@ zərərçəkmiş şəxsin ölümünə	8
 ən çox da	75
 ən çox danışılan	25
 ən çox dinlənilən	12
+ən çox dinlənən	6
 ən çox diqqət	40
 ən çox diqqəti	13
 ən çox düşündürən	10
@@ -148657,6 +148658,7 @@ zərərçəkmiş şəxsin ölümünə	8
 ərzində o öz	7
 ərzində orta hesabla	22
 ərzində çox böyük	13
+ərzində çıxış edən	6
 ərzində ölkə ərazisində	8
 ərzində ümumi daxili	9
 ərzində əldə etdiyi	17
@@ -149392,7 +149394,6 @@ zərərçəkmiş şəxsin ölümünə	8
 əsrin sonlarından etibarən	30
 əsrin sonu və	35
 əsrin sonu xvı	10
-əsrin sonu xvııı	7
 əsrin sonu xx	52
 əsrin sonu xıx	9
 əsrin sonuna doğru	7
@@ -149488,6 +149489,7 @@ zərərçəkmiş şəxsin ölümünə	8
 əsrlərə aid şirli	12
 əsrlərə gedib çıxır	15
 əsrlərə təsadüf edir	12
+əsrlərə xas olan	6
 əsrə aid bir	12
 əsrə aid edilir	24
 əsrə aid edilən	35
@@ -149804,8 +149806,6 @@ zərərçəkmiş şəxsin ölümünə	8
 əvvəl xarici işlər	11
 əvvəl ıı minillikdə	10
 əvvəl ıı əsrdə	9
-əvvəl ııı minilliyin	6
-əvvəl ııı əsrdə	8
 əvvəla deyim ki	8
 əvvəla ona görə	34
 əvvəla onu deyim	11
