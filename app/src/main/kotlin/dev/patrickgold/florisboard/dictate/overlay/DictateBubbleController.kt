@@ -926,13 +926,20 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
         val bubble = rootView ?: return
         val uw = undoSize
         val gap = sideButtonGap
-        ulp.y = editStackY(blp.y, bubble.height, uw, row = if (backspaceAdded) 1 else 0, rows = if (backspaceAdded) 2 else 1)
-        // Same inward side as the cancel button so it sits beside the bubble and follows drags, and
-        // measured to the visible shape the same way so the two never sit at different distances.
-        ulp.x = BubbleSideButton.slotX(
-            slot = 0, sideIsRight = sideIsRight, bubbleLeft = leftX(), bubbleWidth = bubble.width,
-            inset = skin?.visualInset ?: 0, gap = gap, size = uw, screenWidth = screenWidth(),
-        )
+        if (backspaceAdded) {
+            // Personal fork: with the edit buttons up, undo is the second in their column under the bubble.
+            val (x, y) = editColumnPos(uw, row = 1, rows = 2)
+            ulp.x = x
+            ulp.y = y
+        } else {
+            ulp.y = (blp.y + (bubble.height - uw) / 2).coerceIn(0, (screenHeight() - uw).coerceAtLeast(0))
+            // Same inward side as the cancel button so it sits beside the bubble and follows drags, and
+            // measured to the visible shape the same way so the two never sit at different distances.
+            ulp.x = BubbleSideButton.slotX(
+                slot = 0, sideIsRight = sideIsRight, bubbleLeft = leftX(), bubbleWidth = bubble.width,
+                inset = skin?.visualInset ?: 0, gap = gap, size = uw, screenWidth = screenWidth(),
+            )
+        }
         if (undoAdded) runCatching { windowManager.updateViewLayout(undo, ulp) }
     }
 
@@ -1090,24 +1097,30 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
         val blp = params ?: return
         val bubble = rootView ?: return
         val size = backspaceSize
-        val bubbleHeight = bubble.height.takeIf { it > 0 } ?: skin?.shapeHeight ?: size
-        lp.y = editStackY(blp.y, bubbleHeight, size, row = 0, rows = if (undoAdded) 2 else 1)
-        lp.x = BubbleSideButton.slotX(
-            slot = 0, sideIsRight = sideIsRight, bubbleLeft = leftX(), bubbleWidth = bubble.width,
-            inset = skin?.visualInset ?: 0, gap = sideButtonGap, size = size, screenWidth = screenWidth(),
-        )
+        val (x, y) = editColumnPos(size, row = 0, rows = if (undoAdded) 2 else 1)
+        lp.x = x
+        lp.y = y
         if (backspaceAdded) runCatching { windowManager.updateViewLayout(v, lp) }
     }
 
     /**
-     * Personal fork: the edit buttons stand one under another in the column beside the bubble, the stack
-     * centred on the bubble — backspace on top, undo under it.
+     * Personal fork: the edit buttons stand in a column under the bubble, centred on it — backspace first,
+     * undo under it — or above it when the bubble is parked too low for the column to fit below.
      */
-    private fun editStackY(bubbleY: Int, bubbleHeight: Int, size: Int, row: Int, rows: Int): Int {
+    private fun editColumnPos(size: Int, row: Int, rows: Int): Pair<Int, Int> {
+        val blp = params ?: return 0 to 0
+        val bubble = rootView ?: return 0 to 0
         val gap = sdp(EDIT_STACK_GAP_SDP)
+        val inset = skin?.visualInset ?: 0
+        val bubbleHeight = bubble.height.takeIf { it > 0 } ?: skin?.shapeHeight ?: size
+        val bubbleWidth = bubble.width.takeIf { it > 0 } ?: skin?.shapeWidth ?: size
+        val step = size + gap
         val stack = rows * size + (rows - 1) * gap
-        val top = bubbleY + (bubbleHeight - stack) / 2 + row * (size + gap)
-        return top.coerceIn(0, (screenHeight() - size).coerceAtLeast(0))
+        val belowTop = blp.y + bubbleHeight - inset + gap
+        val top = if (belowTop + stack <= screenHeight()) belowTop + row * step
+        else blp.y + inset - gap - size - row * step
+        val x = (leftX() + (bubbleWidth - size) / 2).coerceIn(0, (screenWidth() - size).coerceAtLeast(0))
+        return x to top.coerceIn(0, (screenHeight() - size).coerceAtLeast(0))
     }
 
     // --- Long-press rewording menu ---------------------------------------------------------------
