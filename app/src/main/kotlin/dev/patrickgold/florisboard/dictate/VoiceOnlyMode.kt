@@ -17,6 +17,9 @@ import dev.patrickgold.florisboard.app.FlorisPreferenceModel
 import dev.patrickgold.florisboard.dictate.overlay.BubbleApps
 import dev.patrickgold.florisboard.dictate.overlay.DictateAccessibilityService
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -77,6 +80,21 @@ object VoiceOnlyMode {
         ),
         secureField = isSecureInputType(inputType),
     )
+
+    private val _holdingBack = MutableStateFlow(false)
+
+    /**
+     * Whether the keyboard is, right now, held back for a field that is open: [hidesKeyboardNow] as the
+     * keyboard answered it for that very field, password or not, and false once it has given the field
+     * its keyboard after all. What appears only *in place of* the keyboard — the edit buttons beside the
+     * floating button — shows while this is true.
+     */
+    val holdingBack: StateFlow<Boolean> = _holdingBack.asStateFlow()
+
+    /** The keyboard service saying whether it holds itself back for the field open now. */
+    fun reportHolding(holding: Boolean) {
+        _holdingBack.value = holding
+    }
 
     /**
      * Whether a focused field still has to wait for an on-screen keyboard before the floating button

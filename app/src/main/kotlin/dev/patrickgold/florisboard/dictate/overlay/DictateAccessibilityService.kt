@@ -41,6 +41,8 @@ import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.dictate.DictateController
 import dev.patrickgold.florisboard.dictate.VoiceOnlyMode
+import dev.patrickgold.florisboard.dictate.edit.FieldEdit
+import dev.patrickgold.florisboard.dictate.edit.FieldEditChannel
 import dev.patrickgold.florisboard.lib.devtools.flogDebug
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -1083,12 +1085,7 @@ class DictateAccessibilityService : AccessibilityService() {
         val proven = resolveFieldContent(node, readWholeFieldFromConnection())
         val existing = proven?.text ?: node.editableText()
         val cursor = proven?.end ?: node.textSelectionEnd.coerceForText(existing)
-        val start = when {
-            cursor >= text.length && existing.regionMatches(cursor - text.length, text, 0, text.length) ->
-                cursor - text.length
-            existing.contains(text) -> existing.lastIndexOf(text)
-            else -> return false
-        }
+        val start = FieldEdit.locateInserted(existing, cursor, text) ?: return false
         val newText = existing.removeRange(start, start + text.length)
         val setArgs = Bundle().apply {
             putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, newText)
@@ -1100,6 +1097,40 @@ class DictateAccessibilityService : AccessibilityService() {
         }
         node.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, selArgs)
         flogDebug { "deleteLastText via setText len=${text.length}" }
+        return true
+    }
+
+    /**
+     * Personal fork: a backspace on the focused field, for the button beside the floating button when the
+     * keyboard has no input connection to do it through ([FieldEditChannel]). The selection goes, or one
+     * [step] in front of the cursor; what that is, is [FieldEdit]'s answer.
+     *
+     * Only on content that could be proven, like every other rewrite of a field here (#314): a guess
+     * would delete from a placeholder. Never in a password field.
+     */
+    private fun backspaceInFocused(step: FieldEdit.Step): Boolean {
+        val node = dictationTarget() ?: return false
+        if (node.isPassword) return false
+        node.refresh()
+        val content = resolveFieldContent(node, readWholeFieldFromConnection()) ?: return false
+        val result = FieldEdit.backspace(content.text, content.start, content.end, step) ?: return true
+        val removed = content.text.length - result.text.length
+        // The editor's own connection first (API 33+): it removes just what goes and leaves the rest of
+        // the field, its formatting and its undo history alone.
+        val connection = if (inputConnectionUsable()) inputMethod?.currentInputConnection else null
+        if (connection != null) {
+            val done = runCatching {
+                if (content.start != content.end) connection.commitText("", 1, null)
+                else connection.deleteSurroundingText(removed, 0)
+                true
+            }.getOrDefault(false)
+            if (done) return true
+        }
+        val setArgs = Bundle().apply {
+            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, result.text)
+        }
+        if (!node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, setArgs)) return false
+        setSelection(node, result.cursor, result.cursor)
         return true
     }
 
@@ -1596,6 +1627,9 @@ class DictateAccessibilityService : AccessibilityService() {
 
         /** Removes the last inserted [text] from the focused field (undo, #133); false when unavailable. */
         fun deleteLastText(text: String): Boolean = instance?.deleteLastTextFromFocused(text) ?: false
+
+        /** A backspace on the focused field ([FieldEdit]); false when unavailable or the field refused. */
+        fun backspace(step: FieldEdit.Step): Boolean = instance?.backspaceInFocused(step) ?: false
 
         /** Real-time overlay preview (#128): throttled live update of the streamed text into the field. */
         fun setPreview(full: String) { instance?.setPreviewThrottled(full) }

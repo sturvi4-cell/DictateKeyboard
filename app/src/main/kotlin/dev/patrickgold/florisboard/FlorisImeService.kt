@@ -310,6 +310,12 @@ class FlorisImeService : LifecycleInputMethodService() {
             updateInputViewShown()
         }
 
+        // Personal fork: the buttons beside the floating button edit the field through this keyboard's
+        // connection to it, which stays bound in voice-only mode though nothing is drawn.
+        dev.patrickgold.florisboard.dictate.edit.FieldEditChannel.attachIme {
+            if (currentInputStarted) currentInputConnection else null
+        }
+
         // Personal fork, voice-only mode: the answer can change under a field that is already open (the
         // switch itself, the floating button going away), so the keyboard asks again and follows it.
         dev.patrickgold.florisboard.dictate.VoiceOnlyMode.changes(prefs).collectIn(lifecycleScope) {
@@ -381,6 +387,8 @@ class FlorisImeService : LifecycleInputMethodService() {
         // for a dictation the keyboard does not own — the floating button's outlives it (issue #293).
         dev.patrickgold.florisboard.dictate.DictateController.stashRecordingOnHide(this)
         unregisterReceiver(wallpaperChangeReceiver)
+        dev.patrickgold.florisboard.dictate.edit.FieldEditChannel.detachIme()
+        dev.patrickgold.florisboard.dictate.VoiceOnlyMode.reportHolding(false)
         FlorisImeServiceReference = WeakReference(null)
     }
 
@@ -389,6 +397,7 @@ class FlorisImeService : LifecycleInputMethodService() {
         // A new field starts with a clean slate; a restart of the same one keeps what was decided for it.
         if (!restarting) resetVoiceOnlySession()
         super.onStartInput(info, restarting)
+        reportVoiceOnlyHolding()
         if (info == null) return
         val editorInfo = FlorisEditorInfo.wrap(info)
         editorInstance.handleStartInput(editorInfo)
@@ -551,6 +560,17 @@ class FlorisImeService : LifecycleInputMethodService() {
         } finally {
             voiceOnlyFollowingChange = false
         }
+        reportVoiceOnlyHolding()
+    }
+
+    /**
+     * Tells [dev.patrickgold.florisboard.dictate.VoiceOnlyMode] whether the keyboard is being held back
+     * for the field that is open now, each time that can have changed. The floating button reads it
+     * there: it knows the app, but only the keyboard knows the field, and whether it gave up on the mode
+     * for it.
+     */
+    private fun reportVoiceOnlyHolding() {
+        dev.patrickgold.florisboard.dictate.VoiceOnlyMode.reportHolding(currentInputStarted && voiceOnlyHidesKeyboard())
     }
 
     /**
@@ -569,6 +589,7 @@ class FlorisImeService : LifecycleInputMethodService() {
                 flogInfo { "voice-only: the floating button did not come up, showing the keyboard" }
                 voiceOnlyBypassed = true
                 voiceOnlyHeldBack = false
+                reportVoiceOnlyHolding()
                 showUi()
             }
         }
@@ -632,6 +653,8 @@ class FlorisImeService : LifecycleInputMethodService() {
         flogInfo { "(no args)" }
         super.onFinishInput()
         resetVoiceOnlySession()
+        // Said outright: the platform still counts the input as started while this runs.
+        dev.patrickgold.florisboard.dictate.VoiceOnlyMode.reportHolding(false)
         editorInstance.handleFinishInput()
         NlpInlineAutofill.clearInlineSuggestions()
     }

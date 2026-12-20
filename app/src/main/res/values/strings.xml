@@ -2908,6 +2908,10 @@
     <string name="dictate__voice_only_summary_off" comment="Summary when voice-only mode is off">The keyboard opens as usual.</string>
     <string name="dictate__voice_only_hide_keyboard" comment="Keyboard chip and floating button menu entry: turn voice-only mode on, hiding the keyboard">Hide keyboard</string>
     <string name="dictate__voice_only_show_keyboard" comment="Floating button menu entry: turn voice-only mode off, so the keyboard opens again">Show keyboard</string>
+    <string name="dictate__floating_button_edit_buttons_title" comment="Toggle in the floating button settings: show a backspace (and undo) button beside the floating button while voice-only mode hides the keyboard">Edit buttons next to the floating button</string>
+    <string name="dictate__floating_button_edit_buttons_summary_on" comment="Summary when the edit buttons are on">While the keyboard is hidden, a backspace stands beside the button: tap to delete a character or the selection, hold to keep deleting, drag left to delete words. Undo appears after a dictation.</string>
+    <string name="dictate__floating_button_edit_buttons_summary_off" comment="Summary when the edit buttons are off">Only the floating button is shown.</string>
+    <string name="dictate__floating_button_backspace" comment="Accessibility label of the backspace button beside the floating button">Backspace</string>
     <string name="dictate__voice_translate_live_title">Live voice translation</string>
     <string name="dictate__live_answer_title">AI answer</string>
     <string name="dictate__live_answer_copy">Copy</string>

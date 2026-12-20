@@ -60,6 +60,8 @@ import dev.patrickgold.florisboard.dictate.DictateController
 import dev.patrickgold.florisboard.dictate.DictateLanguages
 import dev.patrickgold.florisboard.dictate.DictateScreenAwake
 import dev.patrickgold.florisboard.dictate.VoiceOnlyMode
+import dev.patrickgold.florisboard.dictate.edit.FieldEdit
+import dev.patrickgold.florisboard.dictate.edit.FieldEditChannel
 import dev.patrickgold.florisboard.dictate.importer.TranscribeShareActivity
 import dev.patrickgold.florisboard.dictate.recognition.RecognitionBridge
 import dev.patrickgold.florisboard.dictate.DictateFloatingButtonDesign
@@ -140,6 +142,18 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
     private var undoParams: WindowManager.LayoutParams? = null
     private var undoAdded = false
     private val undoSize get() = sdp(34)
+
+    /**
+     * Personal fork: the backspace beside the bubble while voice-only mode keeps the keyboard away, which
+     * takes the only backspace there was with it. See [manageBackspace].
+     */
+    private var backspaceView: View? = null
+    private var backspaceParams: WindowManager.LayoutParams? = null
+    private var backspaceAdded = false
+    private val backspaceSize get() = sdp(34)
+
+    /** The auto-repeat of a held backspace. */
+    private var backspaceRepeatJob: Job? = null
 
     /** Optional pause/resume button shown beside the bubble while recording, after the cancel button. */
     private var pauseView: View? = null
@@ -291,6 +305,19 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
             DictateController.segmentFlushCount.collect { count -> if (count > 0) pulseNext() }
         }
         scope.launch {
+            // Personal fork: what the edit buttons depend on besides the bubble's own state. The keyboard
+            // answers for the field a moment after the field is focused, so this cannot ride on the
+            // emission below alone.
+            combine(
+                VoiceOnlyMode.holdingBack,
+                prefs.dictate.floatingButtonEditButtons.asFlow(),
+                DictateAccessibilityService.editableFocused,
+            ) { holding, wanted, focused -> Triple(holding, wanted, focused) }.collect {
+                manageBackspace(DictateController.state.value, added)
+                manageUndo(DictateController.state.value, added)
+            }
+        }
+        scope.launch {
             DictateAccessibilityService.foregroundPackage.collect { pkg -> onForegroundPackageChanged(pkg) }
         }
         scope.launch {
@@ -406,6 +433,7 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
                 ) {
                     justDictated = true
                 }
+                manageBackspace(state, show)
                 manageUndo(state, show)
                 reportTerminalState(state, wasShown, dictateKeyboardShown)
                 // Auto-dim only while idle and shown; restore (and stop the timer) otherwise.
@@ -481,6 +509,7 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
         pauseShowJob?.cancel()
         hidePause()
         hideUndo()
+        hideBackspace()
         hidePreview()
     }
 
@@ -821,9 +850,17 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
     private fun manageUndo(state: DictateController.UiState, shown: Boolean) {
         // Not while the bubble has auto-dimmed to a dot — the undo button would otherwise be left
         // standing at full size next to a shrunken bubble (issue #133 follow-up).
+        // Personal fork: the edit buttons bring undo with them, ticked in "Extra buttons" or not. Without
+        // a keyboard it is the one way to take a misheard dictation back whole.
         val canUndo = shown && !dimmed && state is DictateController.UiState.Idle && justDictated &&
-            prefs.dictate.floatingButtonUndoEnabled.get() && DictateController.hasLastDictation()
-        if (canUndo) showUndo() else hideUndo()
+            (prefs.dictate.floatingButtonUndoEnabled.get() || editButtonsWanted(state, shown)) &&
+            DictateController.hasLastDictation()
+        if (canUndo) {
+            showUndo()
+            positionUndo() // its slot depends on whether the backspace stands beside the bubble
+        } else {
+            hideUndo()
+        }
     }
 
     private fun showUndo() {
@@ -852,6 +889,7 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
         val pad = sdp(7)
         val icon = sideButtonIcon(R.drawable.ic_dictate_overlay_undo, pad)
         return sideButtonHost(icon, size).apply {
+            contentDescription = context.getString(R.string.quick_action__undo)
             setOnClickListener {
                 if (floatingButtonTapBuzzes(context, prefs)) vibrateTap()
                 val ok = DictateController.undoLastDictation(context)
@@ -890,7 +928,7 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
         // Same inward side as the cancel button so it sits beside the bubble and follows drags, and
         // measured to the visible shape the same way so the two never sit at different distances.
         ulp.x = BubbleSideButton.slotX(
-            slot = 0, sideIsRight = sideIsRight, bubbleLeft = leftX(), bubbleWidth = bubble.width,
+            slot = if (backspaceAdded) 1 else 0, sideIsRight = sideIsRight, bubbleLeft = leftX(), bubbleWidth = bubble.width,
             inset = skin?.visualInset ?: 0, gap = gap, size = uw, screenWidth = screenWidth(),
         )
         if (undoAdded) runCatching { windowManager.updateViewLayout(undo, ulp) }
@@ -920,7 +958,143 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
         if (cancelAdded) positionCancel()
         if (pauseAdded) positionPause()
         if (undoAdded) positionUndo()
+        if (backspaceAdded) positionBackspace()
         if (previewAdded) positionPreview()
+    }
+
+    // --- Edit buttons (personal fork: shown while voice-only mode keeps the keyboard away) ---------
+
+    /**
+     * Whether the edit buttons belong beside the bubble: voice-only mode is holding the keyboard back for
+     * the field that is focused, and nothing is being recorded or worked on, when cancel and pause have
+     * these places. Whether the keyboard is held back is [VoiceOnlyMode]'s answer, given by the keyboard
+     * for the very field — so never in a password field, where it comes up.
+     */
+    private fun editButtonsWanted(state: DictateController.UiState, shown: Boolean): Boolean =
+        shown && !BubbleVisibility.pinsBubble(state) && VoiceOnlyMode.holdingBack.value &&
+            DictateAccessibilityService.editableFocused.value && prefs.dictate.floatingButtonEditButtons.get()
+
+    /**
+     * The backspace: with the keyboard hidden there is no other. Selecting is the platform's own — hold
+     * the text, drag the handles — and this button then removes what is selected.
+     */
+    private fun manageBackspace(state: DictateController.UiState, shown: Boolean) {
+        val was = backspaceAdded
+        if (editButtonsWanted(state, shown)) showBackspace() else hideBackspace()
+        if (was != backspaceAdded && undoAdded) positionUndo() // undo stands one place further out beside it
+    }
+
+    private fun showBackspace() {
+        if (backspaceAdded) return
+        val v = backspaceView ?: createBackspaceView().also { backspaceView = it }
+        val lp = backspaceParams ?: createUndoParams().also { backspaceParams = it }
+        runCatching {
+            service.noteOwnWindowChange()
+            v.alpha = if (dimmed) DIMMED_SIDE_ALPHA else 1f
+            windowManager.addView(v, lp)
+            backspaceAdded = true
+            positionBackspace()
+        }
+    }
+
+    private fun hideBackspace() {
+        backspaceRepeatJob?.cancel()
+        val v = backspaceView
+        if (backspaceAdded && v != null) {
+            service.noteOwnWindowChange()
+            runCatching { windowManager.removeView(v) }
+        }
+        backspaceAdded = false
+    }
+
+    /**
+     * A tap removes one character, or the selection. Holding repeats, faster and faster, like the key on
+     * a keyboard. Dragging the finger to the left removes a word for every stretch it travels.
+     */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun createBackspaceView(): View {
+        val size = backspaceSize
+        val icon = sideButtonIcon(R.drawable.ic_dictate_overlay_backspace, sdp(8))
+        val wordStretch = dp(BACKSPACE_WORD_STRETCH_DP)
+        var downX = 0f
+        var words = 0
+        var repeated = false
+        fun buzz() {
+            if (floatingButtonTapBuzzes(context, prefs)) vibrateTap()
+        }
+        return sideButtonHost(icon, size).apply {
+            contentDescription = context.getString(R.string.dictate__floating_button_backspace)
+            // For a screen reader and a switch: a plain activation is the tap.
+            setOnClickListener {
+                buzz()
+                FieldEditChannel.backspace(FieldEdit.Step.CHARACTER)
+            }
+            setOnTouchListener { _, e ->
+                when (e.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        downX = e.rawX
+                        words = 0
+                        repeated = false
+                        cancelDim()
+                        applyDim(false)
+                        buzz()
+                        backspaceRepeatJob?.cancel()
+                        backspaceRepeatJob = scope.launch {
+                            delay(BACKSPACE_REPEAT_START_MS)
+                            var interval = BACKSPACE_REPEAT_SLOWEST_MS
+                            while (isActive) {
+                                repeated = true
+                                if (!FieldEditChannel.backspace(FieldEdit.Step.CHARACTER)) break
+                                delay(interval)
+                                interval = (interval * BACKSPACE_REPEAT_SPEEDUP).toLong()
+                                    .coerceAtLeast(BACKSPACE_REPEAT_FASTEST_MS)
+                            }
+                        }
+                        true
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        val wanted = ((downX - e.rawX) / wordStretch).toInt()
+                        if (wanted > words) {
+                            // The finger has gone for words: the hold no longer counts.
+                            backspaceRepeatJob?.cancel()
+                            while (words < wanted) {
+                                words++
+                                if (!FieldEditChannel.backspace(FieldEdit.Step.WORD)) break
+                            }
+                            buzz()
+                        }
+                        true
+                    }
+                    MotionEvent.ACTION_UP -> {
+                        backspaceRepeatJob?.cancel()
+                        if (!repeated && words == 0) FieldEditChannel.backspace(FieldEdit.Step.CHARACTER)
+                        scheduleDim()
+                        true
+                    }
+                    MotionEvent.ACTION_CANCEL -> {
+                        backspaceRepeatJob?.cancel()
+                        true
+                    }
+                    else -> false
+                }
+            }
+        }
+    }
+
+    /** Right beside the bubble, in the spot cancel has while a recording runs. */
+    private fun positionBackspace() {
+        val lp = backspaceParams ?: return
+        val v = backspaceView ?: return
+        val blp = params ?: return
+        val bubble = rootView ?: return
+        val size = backspaceSize
+        val bubbleHeight = bubble.height.takeIf { it > 0 } ?: skin?.shapeHeight ?: size
+        lp.y = (blp.y + (bubbleHeight - size) / 2).coerceIn(0, (screenHeight() - size).coerceAtLeast(0))
+        lp.x = BubbleSideButton.slotX(
+            slot = 0, sideIsRight = sideIsRight, bubbleLeft = leftX(), bubbleWidth = bubble.width,
+            inset = skin?.visualInset ?: 0, gap = sideButtonGap, size = size, screenWidth = screenWidth(),
+        )
+        if (backspaceAdded) runCatching { windowManager.updateViewLayout(v, lp) }
     }
 
     // --- Long-press rewording menu ---------------------------------------------------------------
@@ -1443,6 +1617,8 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
         previewParams = null
         undoView = null
         undoParams = null
+        backspaceView = null
+        backspaceParams = null
         lastAppliedState = null // fresh skin starts blank; force the next applyState to paint it
         if (wasShown) ensureShown()
     }
@@ -1977,6 +2153,9 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
             .scaleY(if (dim) 0.5f else 1f)
             .setDuration(200)
             .start()
+        // The backspace stays within reach, since waking the bubble by tapping it starts a dictation, but
+        // fades with it; touching it wakes both.
+        backspaceView?.animate()?.alpha(if (dim) DIMMED_SIDE_ALPHA else 1f)?.setDuration(200)?.start()
         // Keep the undo button in step with the bubble: hide it while dimmed, restore it on wake.
         if (dim) hideUndo() else manageUndo(DictateController.state.value, added)
     }
@@ -3269,6 +3448,18 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
         private const val SUCCESS_HOLD_MS = 1700L
         private const val TICK_MS = 50L
         private const val AUTO_DIM_DELAY_MS = 3500L
+
+        /** How see-through the backspace is beside a bubble that has dimmed to a dot. */
+        private const val DIMMED_SIDE_ALPHA = 0.45f
+
+        /** A held backspace: when it starts repeating, its first and its shortest interval, and the pace. */
+        private const val BACKSPACE_REPEAT_START_MS = 400L
+        private const val BACKSPACE_REPEAT_SLOWEST_MS = 110L
+        private const val BACKSPACE_REPEAT_FASTEST_MS = 30L
+        private const val BACKSPACE_REPEAT_SPEEDUP = 0.9f
+
+        /** How far the finger travels to the left of the backspace for each word it removes. */
+        private const val BACKSPACE_WORD_STRETCH_DP = 28
 
         /**
          * How far the bubble's visible shape parks from the screen edge, in dp. The wider of the two gaps

@@ -665,6 +665,12 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "dictate__floating_button_undo_enabled",
             default = false,
         )
+        // Personal fork: while voice-only mode keeps the keyboard away, a backspace (and undo, after a
+        // dictation) stands beside the floating button, since the keyboard took the only one with it.
+        val floatingButtonEditButtons = boolean(
+            key = "dictate__floating_button_edit_buttons",
+            default = true,
+        )
         // Safety net (issue #214): unconditionally copy every floating-button dictation to the system
         // clipboard, so nothing is lost if the accessibility insert is silently swallowed (the known
         // "green check but no text" failure) — the user can then just paste it manually. Off by default

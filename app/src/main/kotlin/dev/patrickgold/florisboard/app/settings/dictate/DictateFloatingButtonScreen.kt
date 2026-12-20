@@ -21,6 +21,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.SmartButton
 import androidx.compose.material.icons.filled.Accessibility
 import androidx.compose.material.icons.filled.Adjust
@@ -292,6 +293,16 @@ fun DictateFloatingButtonScreen() = FlorisScreen {
                 title = stringRes(R.string.dictate__voice_only_title),
                 summaryOn = stringRes(R.string.dictate__voice_only_summary_on),
                 summaryOff = stringRes(R.string.dictate__voice_only_summary_off),
+            )
+
+            // Personal fork: the backspace (and undo) beside the button while voice-only mode hides the keyboard.
+            SwitchPreference(
+                prefs.dictate.floatingButtonEditButtons,
+                icon = Icons.AutoMirrored.Filled.Backspace,
+                modifier = Modifier.settingsSearchAnchor("dictate__floating_button_edit_buttons_title"),
+                title = stringRes(R.string.dictate__floating_button_edit_buttons_title),
+                summaryOn = stringRes(R.string.dictate__floating_button_edit_buttons_summary_on),
+                summaryOff = stringRes(R.string.dictate__floating_button_edit_buttons_summary_off),
             )
 
             SwitchPreference(

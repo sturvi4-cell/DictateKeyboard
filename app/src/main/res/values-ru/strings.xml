@@ -2681,6 +2681,10 @@
     <string name="dictate__voice_only_summary_off">Клавиатура открывается как обычно.</string>
     <string name="dictate__voice_only_hide_keyboard">Скрыть клавиатуру</string>
     <string name="dictate__voice_only_show_keyboard">Показать клавиатуру</string>
+    <string name="dictate__floating_button_edit_buttons_title">Кнопки правки рядом с плавающей кнопкой</string>
+    <string name="dictate__floating_button_edit_buttons_summary_on">Пока клавиатура скрыта, рядом с кнопкой стоит «стереть»: касание удаляет символ или выделенное, удержание стирает подряд, движение влево стирает по словам. После диктовки появляется «отменить».</string>
+    <string name="dictate__floating_button_edit_buttons_summary_off">Показывается только плавающая кнопка.</string>
+    <string name="dictate__floating_button_backspace">Стереть</string>
     <string name="dictate__voice_translate_live_title">Живой голосовой перевод</string>
     <string name="dictate__live_answer_title">Ответ ИИ</string>
     <string name="dictate__live_answer_copy">Копировать</string>
