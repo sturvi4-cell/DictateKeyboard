@@ -1409,6 +1409,11 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "glide__immediate_backspace_deletes_word",
             default = true,
         )
+        /** Keep every swipe, with what became of its word, for training on later (`GlideTraceStore`). */
+        val collectTraces = boolean(
+            key = "glide__collect_traces",
+            default = true,
+        )
     }
 
     val inputFeedback = InputFeedback()

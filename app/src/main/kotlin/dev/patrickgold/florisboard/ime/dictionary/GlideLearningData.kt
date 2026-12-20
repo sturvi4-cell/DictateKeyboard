@@ -128,6 +128,12 @@ abstract class GlideLearningDao {
     @Query("DELETE FROM $GLIDE_KEY_OFFSETS_TABLE")
     abstract suspend fun deleteAllKeyOffsets()
 
+    @Query("SELECT COUNT(*) FROM $GLIDE_KEY_OFFSETS_TABLE")
+    abstract suspend fun countKeyOffsets(): Int
+
+    @Query("SELECT COUNT(*) FROM $WORD_USAGE_TABLE")
+    abstract suspend fun countUsage(): Int
+
     // ── Words in use ─────────────────────────────────────────────────────────────────────────────
 
     @Query("SELECT * FROM $WORD_USAGE_TABLE WHERE lang = :lang")

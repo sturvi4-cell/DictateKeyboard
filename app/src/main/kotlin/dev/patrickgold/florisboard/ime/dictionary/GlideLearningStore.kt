@@ -123,6 +123,11 @@ object GlideLearningStore {
         data.withLock { cache -> cache[lang]?.used(key) }
     }
 
+    /** Whether anything at all has been learned from swipes. */
+    suspend fun isEmpty(context: Context): Boolean = with(dao(context)) {
+        countConfusions() == 0 && countUsage() == 0 && countKeyOffsets() == 0
+    }
+
     /** Everything learned from swipes, gone — the swipe half of "forget what you picked up". */
     suspend fun forgetAll(context: Context) {
         dao(context).deleteAllConfusions()

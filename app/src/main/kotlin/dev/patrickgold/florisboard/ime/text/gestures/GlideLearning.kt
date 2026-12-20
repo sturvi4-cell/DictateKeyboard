@@ -14,6 +14,7 @@ import android.content.Context
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.ime.core.Subtype
 import dev.patrickgold.florisboard.ime.dictionary.GlideLearningStore
+import dev.patrickgold.florisboard.ime.dictionary.GlideTraceStore
 import dev.patrickgold.florisboard.ime.editor.EditorContent
 import dev.patrickgold.florisboard.ime.nlp.LearningGate
 import dev.patrickgold.florisboard.ime.nlp.latin.DictFold
@@ -60,6 +61,7 @@ class GlideLearning(context: Context) {
         override fun onKept(glide: GlideCorrectionTracker.Glide<Swipe>) {
             noteUsed(glide.payload.permit, glide.lang, glide.word)
             notePasses(glide.payload.permit, glide.lang, glide.payload.swipe, glide.word)
+            noteTrace(glide, GlideTraceFormat.Outcome.KEPT)
             // …and the pair it makes with the word in front, as a word typed or picked there would. That
             // pair is learned nowhere else: a swipe is neither.
             val previous = previousWordOf(glide.anchor)
@@ -80,9 +82,20 @@ class GlideLearning(context: Context) {
             // The finger went where it goes for the word that was meant — the swipe says so about that
             // word's keys, whatever the classifier read into it.
             notePasses(permit, glide.lang, glide.payload.swipe, intended)
+            noteTrace(
+                glide,
+                when (how) {
+                    GlideCorrectionTracker.Correction.PICKED -> GlideTraceFormat.Outcome.PICKED
+                    GlideCorrectionTracker.Correction.RESWIPED -> GlideTraceFormat.Outcome.RESWIPED
+                    GlideCorrectionTracker.Correction.RETYPED -> GlideTraceFormat.Outcome.RETYPED
+                },
+                intended,
+            )
         }
 
-        override fun onDeleted(glide: GlideCorrectionTracker.Glide<Swipe>) = Unit
+        override fun onDeleted(glide: GlideCorrectionTracker.Glide<Swipe>) = noteTrace(glide, GlideTraceFormat.Outcome.DELETED)
+
+        override fun onEdited(glide: GlideCorrectionTracker.Glide<Swipe>) = noteTrace(glide, GlideTraceFormat.Outcome.EDITED)
     }
 
     private val tracker = GlideCorrectionTracker(sink, DictFold::foldKey)
@@ -167,6 +180,22 @@ class GlideLearning(context: Context) {
         }
     }
 
+    /** Keeps the swipe itself, now that it is known what became of its word — if swipes are being kept. */
+    private fun noteTrace(
+        glide: GlideCorrectionTracker.Glide<Swipe>,
+        outcome: GlideTraceFormat.Outcome,
+        meant: String? = null,
+    ) {
+        val swipe = glide.payload.swipe ?: return
+        if (!prefs.glide.collectTraces.get()) return
+        if (!LearningGate.admits(LearningGate.Form.WORD, glide.word)) return
+        scope.launch {
+            runCatching {
+                GlideTraceStore.record(glide.payload.permit, appContext, swipe, glide.lang, glide.word, glide.anchor, outcome, meant)
+            }
+        }
+    }
+
     /**
      * Writes a correction down, if [LearningGate] allows it: here, and these words. A word in front
      * that may not be kept is left out rather than taking the correction with it.
@@ -193,9 +222,20 @@ class GlideLearning(context: Context) {
     }
 
     companion object {
-        /** The word [anchor] ends in, or "" when it ends in a mark or is empty. */
-        internal fun previousWordOf(anchor: String): String =
-            anchor.takeLastWhile { DictFold.isWordChar(it) || it == '\'' }
+        /**
+         * The word [anchor] ends in, or "" when it ends in a mark, is empty, or ends in something that
+         * is not a word from end to end. The tail of `p@ssw0rd` is not the word `rd`: only what stands
+         * between two spaces counts, and what the edge of the anchor may have cut off does not.
+         */
+        internal fun previousWordOf(anchor: String): String {
+            val word = anchor.takeLastWhile { DictFold.isWordChar(it) || it == '\'' }
+            val before = anchor.length - word.length
+            return when {
+                word.isEmpty() -> ""
+                before > 0 -> if (anchor[before - 1].isWhitespace()) word else ""
+                else -> if (anchor.length >= GlideCorrectionTracker.ANCHOR_LENGTH) "" else word
+            }
+        }
 
         /** [word] as the swipe tables key it — folded — or null when [LearningGate] does not admit it as a word. */
         internal fun storedKey(lang: String, word: String): String? =

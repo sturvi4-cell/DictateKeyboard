@@ -258,6 +258,8 @@ object SettingsSearchIndex {
         // behaviour — it only sees what it can parse, and everything else disappears on every pass.
         SettingsSearchEntry(R.string.pref__dictionary__learn_typed_words__label, R.string.settings__dictionary__title, Routes.Settings.Dictionary, anchor = "pref__dictionary__learn_typed_words__label"),
         SettingsSearchEntry(R.string.pref__dictionary__manage_learned_words__label, R.string.settings__dictionary__title, Routes.Settings.Dictionary, anchor = "pref__dictionary__manage_learned_words__label"),
+        SettingsSearchEntry(R.string.pref__dictionary__collect_swipes__label, R.string.settings__dictionary__title, Routes.Settings.Dictionary, anchor = "pref__dictionary__collect_swipes__label"),
+        SettingsSearchEntry(R.string.pref__dictionary__collected_swipes__label, R.string.settings__dictionary__title, Routes.Settings.Dictionary, anchor = "pref__dictionary__collected_swipes__label"),
         SettingsSearchEntry(R.string.settings__learned__title, R.string.settings__learned__title, Routes.Settings.LearnedWords, parentRes = R.string.settings__dictionary__title),
         // Hand-added (issue #264): the contact import lives in the personal dictionary's ⋮ menu, which the
         // generator cannot see — searching for "contacts" would otherwise find nothing at all.

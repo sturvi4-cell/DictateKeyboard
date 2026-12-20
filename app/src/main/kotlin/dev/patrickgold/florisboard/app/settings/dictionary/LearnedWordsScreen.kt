@@ -34,6 +34,7 @@ import androidx.compose.runtime.collectAsState
 import dev.patrickgold.jetpref.datastore.model.collectAsState as collectPrefAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -45,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.ime.dictionary.DictionaryManager
+import dev.patrickgold.florisboard.ime.dictionary.GlideLearningStore
 import dev.patrickgold.florisboard.ime.dictionary.LearnedWordEntry
 import dev.patrickgold.florisboard.ime.dictionary.LearnedWordsStore
 import dev.patrickgold.florisboard.ime.dictionary.UserDictionaryEntry
@@ -134,14 +136,6 @@ fun LearnedWordsScreen() = FlorisScreen {
             }
         }
 
-        if (entries.isEmpty()) {
-            Text(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp),
-                text = stringRes(R.string.settings__learned__empty),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            return@content
-        }
 
         /**
          * The one bulk control that is not inside a stage, shown only on the overview.
@@ -189,6 +183,21 @@ fun LearnedWordsScreen() = FlorisScreen {
                     }
                 },
             )
+        }
+
+        if (entries.isEmpty()) {
+            // No word learned does not mean nothing learned: what the swipes taught is forgotten by the
+            // same button, so the button has to be there for somebody who only swipes.
+            val swipesTaught by produceState(initialValue = false, confirmForgetAll) {
+                value = !confirmForgetAll && runCatching { !GlideLearningStore.isEmpty(context) }.getOrDefault(false)
+            }
+            Text(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp),
+                text = stringRes(if (swipesTaught) R.string.settings__learned__only_swipes else R.string.settings__learned__empty),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (swipesTaught) ForgetEverythingButton()
+            return@content
         }
 
         // ── Level 1: the languages ───────────────────────────────────────────────────────────────

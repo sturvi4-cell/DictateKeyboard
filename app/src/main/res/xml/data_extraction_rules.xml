@@ -5,7 +5,9 @@
 
   The intent is the same as there: the settings (API keys included, a decision stated in the privacy
   policy), the saved prompts, the keyboard's own files and the user dictionary. Never the dictation
-  history, its audio or the clipboard, which are left out by not being listed.
+  history, its audio or the clipboard, which are left out by not being listed. Nor what the keyboard
+  learned from typing and swiping (dictate_learned_words) or the swipes it keeps for training
+  (dictate_glide_traces, and their exports under the external files): the same way, by not being listed.
 
   The prompts were missing although the privacy policy (section 2.6) has always named them: the rules
   came over from FlorisBoard, and the prompt store was added after them. It keeps a rollback journal,

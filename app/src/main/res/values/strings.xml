@@ -791,6 +791,17 @@
     <string name="pref__dictionary__manage_learned_words__label" comment="Preference title">Learned words</string>
     <string name="pref__dictionary__manage_learned_words__summary" comment="Preference summary">See what the keyboard has picked up, and remove anything it should forget</string>
 
+    <string name="pref__dictionary__collect_swipes__label" comment="Preference title: keep every glide-typing swipe for later training">Keep my swipes for training</string>
+    <string name="pref__dictionary__collect_swipes__summary" comment="Preference summary for keeping swipes">Stores every swipe with the word it wrote and what you did with that word, so the recogniser can later be trained on your own hand. Stays on this device. Nothing is kept in password fields, in incognito mode or while word learning is off.</string>
+    <string name="pref__dictionary__collected_swipes__label" comment="Preference title: the swipes kept so far">Collected swipes</string>
+    <string name="pref__dictionary__collected_swipes__summary" comment="Preference summary. Placeholders: number of swipes kept, and the storage they take, e.g. 12 MB">Kept: {count} · {size}. Tap to export or delete.</string>
+    <string name="settings__collected_swipes__about" comment="Explanation in the collected swipes dialog">Swipes are never deleted automatically. Export writes the ones not exported yet into a new file under Android/data/…/files/glide-traces on this phone, to be copied to a computer over USB; they also stay here.</string>
+    <string name="settings__collected_swipes__export" comment="Button: write the not yet exported swipes into a file">Export new</string>
+    <string name="settings__collected_swipes__exported" comment="Shown after an export, followed by the count and the file path">Exported:</string>
+    <string name="settings__collected_swipes__nothing_new" comment="Shown when every swipe has been exported already">Nothing new to export.</string>
+    <string name="settings__collected_swipes__delete" comment="Button: delete every kept swipe">Delete all</string>
+    <string name="settings__collected_swipes__delete_confirm" comment="Confirmation before deleting every kept swipe">Delete every collected swipe from this phone, exported files included? This cannot be undone.</string>
+    <string name="settings__learned__only_swipes" comment="Shown on the learned words screen when no word has been learned but something has been learned from swipes">No words learned yet, but the keyboard has learned from your swipes: which words you meant, which you use, and where your finger passes the keys.</string>
     <string name="settings__learned__title" comment="Title of the learned words screen">Learned words</string>
     <string name="settings__learned__empty" comment="Shown when nothing has been learned yet">Nothing learned yet. Words you type that no dictionary knows will appear here.</string>
     <string name="settings__learned__empty_stage" comment="Shown when one learning stage holds no words, while others do">Nothing at this stage.</string>
@@ -802,7 +813,7 @@
     <string name="settings__learned__sightings" comment="How often a word has been seen. The placeholder inserts a count.">Seen {count}×</string>
     <string name="settings__learned__forget" comment="Button that removes one learned word">Forget</string>
     <string name="settings__learned__forget_all" comment="Button that removes every learned word">Forget everything</string>
-    <string name="settings__learned__forget_all_confirm" comment="Confirmation question before deleting all learned words">Forget every learned word? Words already added to your dictionary stay there.</string>
+    <string name="settings__learned__forget_all_confirm" comment="Confirmation question before deleting all learned words">Forget every learned word, and what was learned from your swipes? Words already added to your dictionary stay there.</string>
     <string name="settings__learned__tier_remembered" comment="Short name of the first learning stage, used as a folder title">Noticed</string>
     <string name="settings__learned__tier_suggested" comment="Short name of the second learning stage, used as a folder title">Suggested</string>
     <string name="settings__learned__tier_promoted" comment="Short name of the third learning stage, used as a folder title">In your dictionary</string>

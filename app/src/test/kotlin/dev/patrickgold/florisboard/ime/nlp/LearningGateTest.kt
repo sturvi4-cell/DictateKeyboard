@@ -11,6 +11,7 @@
 package dev.patrickgold.florisboard.ime.nlp
 
 import dev.patrickgold.florisboard.ime.dictionary.GlideLearningStore
+import dev.patrickgold.florisboard.ime.dictionary.GlideTraceStore
 import dev.patrickgold.florisboard.ime.dictionary.LearnedWordsStore
 import dev.patrickgold.florisboard.ime.nlp.LearningGate.Form
 import dev.patrickgold.florisboard.ime.nlp.LearningGate.Place
@@ -144,6 +145,7 @@ class LearningGateTest {
     private val recorders: Map<Class<*>, Set<String>> = mapOf(
         LearnedWordsStore::class.java to setOf("note", "noteBigram"),
         GlideLearningStore::class.java to setOf("noteConfusion", "noteUsage", "noteKeyPasses"),
+        GlideTraceStore::class.java to setOf("record"),
     )
 
     @Test
