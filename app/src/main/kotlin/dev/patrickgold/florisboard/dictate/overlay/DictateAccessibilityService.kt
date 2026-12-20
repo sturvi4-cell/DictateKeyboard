@@ -44,8 +44,12 @@ import dev.patrickgold.florisboard.dictate.VoiceOnlyMode
 import dev.patrickgold.florisboard.dictate.edit.FieldEdit
 import dev.patrickgold.florisboard.dictate.edit.FieldEditChannel
 import dev.patrickgold.florisboard.lib.devtools.flogDebug
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.florisboard.lib.android.systemService
 
@@ -169,6 +173,7 @@ class DictateAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         mainHandler.removeCallbacks(focusUpdateRunnable)
+        mainHandler.removeCallbacks(scrollEndRunnable)
         clearInstance()
         super.onDestroy()
     }
@@ -188,7 +193,10 @@ class DictateAccessibilityService : AccessibilityService() {
             // transition on top of the accessibility framework's notification timeout (#222).
             AccessibilityEvent.TYPE_VIEW_FOCUSED,
             AccessibilityEvent.TYPE_VIEW_CLICKED,
-            -> updateEditableFocusImmediately()
+            -> {
+                noteFieldInteraction(event)
+                updateEditableFocusImmediately()
+            }
             // Only when the change could have moved the focus — see [windowsChangedMayMoveFocus] for the
             // burst that made the distinction necessary.
             AccessibilityEvent.TYPE_WINDOWS_CHANGED -> {
@@ -202,11 +210,64 @@ class DictateAccessibilityService : AccessibilityService() {
             }
             // This is the only subscribed event which can arrive for every keystroke. Keep it coalesced
             // so caret moves and text selection do not cause a focused-node IPC round trip per character.
-            AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED -> scheduleFocusUpdate()
+            AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED -> {
+                noteFieldInteraction(event)
+                scheduleFocusUpdate()
+            }
             // The one witness that says what the *user* sees. Deliberately nothing but three field
             // writes — no node fetch, which is what made a per-keystroke event expensive (#222).
-            AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED -> noteTextAdded(event)
+            AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED -> {
+                lastTextEventAt = SystemClock.uptimeMillis()
+                noteTextAdded(event)
+            }
+            // Personal fork: the bubble dims while the user scrolls. A timestamp and one debounced job.
+            AccessibilityEvent.TYPE_VIEW_SCROLLED -> noteScrolled(event)
         }
+    }
+
+    // --- Scrolling, for the bubble's auto-dim --------------------------------------------------------
+    // Per event nothing but a timestamp (and, for the first one of a burst, a flag write); one debounced
+    // runnable turns the flag off again once SCROLL_QUIET_MS pass without another event.
+
+    @Volatile
+    private var lastScrollAt = 0L
+
+    @Volatile
+    private var lastTextEventAt = 0L
+
+    private val scrollEndRunnable = object : Runnable {
+        override fun run() {
+            val quietFor = SystemClock.uptimeMillis() - lastScrollAt
+            if (quietFor >= BubbleDimPolicy.SCROLL_QUIET_MS) {
+                _scrolling.value = false
+            } else {
+                mainHandler.postDelayed(this, BubbleDimPolicy.SCROLL_QUIET_MS - quietFor)
+            }
+        }
+    }
+
+    private fun noteScrolled(event: AccessibilityEvent) {
+        // Our own windows (the hold menu, the answer card) scroll too; that is not the user reading.
+        if (event.packageName?.toString() == packageName) return
+        val now = SystemClock.uptimeMillis()
+        // A field scrolls itself as text is typed or dictated into it; that is not content scrolling.
+        if (now - lastTextEventAt < TEXT_SCROLL_QUIET_MS) return
+        lastScrollAt = now
+        if (!_scrolling.value) {
+            _scrolling.value = true
+            mainHandler.postDelayed(scrollEndRunnable, BubbleDimPolicy.SCROLL_QUIET_MS)
+        }
+    }
+
+    /**
+     * The user touched or moved the caret in some field of another app: a reason for the bubble to wake.
+     * Ignored while our own windows are churning (see [ownWindowChangeUntil]) and for our own events, so
+     * hiding or showing the edit buttons cannot wake or dim the bubble in a loop.
+     */
+    private fun noteFieldInteraction(event: AccessibilityEvent) {
+        if (event.packageName?.toString() == packageName) return
+        if (SystemClock.uptimeMillis() < ownWindowChangeUntil) return
+        _fieldInteraction.tryEmit(Unit)
     }
 
     // --- "Did the text arrive?", asked of the system instead of the field ---------------------------
@@ -1323,6 +1384,7 @@ class DictateAccessibilityService : AccessibilityService() {
             DictateController.stashRecordingOnOverlayGone(applicationContext)
             unregisterScreenReceiver()
             _editableFocused.value = false
+            _scrolling.value = false
             _dictateKeyboardActive.value = false
             _imeVisible.value = false
             bubble?.destroy()
@@ -1541,6 +1603,9 @@ class DictateAccessibilityService : AccessibilityService() {
         // How long after the bubble changed one of its own windows a windows-changed event still counts
         // as its own doing. The window manager's show animation runs 400 ms on the A55; this covers it.
         private const val OWN_WINDOW_CHANGE_MS = 500L
+
+        /** Scroll events this soon after a text event are the field following its caret, not the user scrolling. */
+        private const val TEXT_SCROLL_QUIET_MS = 800L
         // Window changes that cannot move the input focus: geometry and cosmetics.
         private val GEOMETRY_ONLY_WINDOW_CHANGES = AccessibilityEvent.WINDOWS_CHANGE_BOUNDS or
             AccessibilityEvent.WINDOWS_CHANGE_LAYER or
@@ -1573,6 +1638,19 @@ class DictateAccessibilityService : AccessibilityService() {
 
         /** Whether an editable text field currently holds input focus anywhere on screen. */
         val editableFocused: StateFlow<Boolean> = _editableFocused.asStateFlow()
+
+        private val _scrolling = MutableStateFlow(false)
+
+        /** Whether content in another app was scrolled in the last moment (see [BubbleDimPolicy.SCROLL_QUIET_MS]). */
+        val scrolling: StateFlow<Boolean> = _scrolling.asStateFlow()
+
+        private val _fieldInteraction = MutableSharedFlow<Unit>(
+            extraBufferCapacity = 1,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        )
+
+        /** A tap, focus or caret move in another app's field: the bubble's cue to wake if a field is focused. */
+        val fieldInteraction: SharedFlow<Unit> = _fieldInteraction.asSharedFlow()
 
         private val _dictateKeyboardActive = MutableStateFlow(false)
 

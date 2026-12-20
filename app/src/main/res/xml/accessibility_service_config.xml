@@ -7,7 +7,9 @@
   changes so the service only wakes up when the input focus might have moved, plus typeViewTextChanged,
   which is the only independent evidence that an inserted dictation actually reached the field the user
   is looking at — both read-back routes have been measured lying about that. Its handler does nothing
-  but store a timestamp; it must stay that way. typeWindowContentChanged
+  but store a timestamp; it must stay that way. typeViewScrolled (personal fork) is for the floating
+  button's auto-dim: it fires per scroll frame in the app in front, so its handler also does nothing but
+  store a timestamp and arm one debounced job. typeWindowContentChanged
   is deliberately NOT subscribed: it fires on every character typed, and each one made the service
   re-fetch the focused node's full AccessibilityNodeInfo (text + spans) — a per-keystroke IPC flood that
   caused visible typing jank. Focus never moves on a content change, so nothing is lost by ignoring it.
@@ -16,7 +18,7 @@
   The description is shown verbatim in the system Accessibility settings as the user-facing disclosure.
 -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:accessibilityEventTypes="typeViewFocused|typeViewClicked|typeViewTextSelectionChanged|typeViewTextChanged|typeWindowStateChanged|typeWindowsChanged"
+    android:accessibilityEventTypes="typeViewFocused|typeViewClicked|typeViewTextSelectionChanged|typeViewTextChanged|typeWindowStateChanged|typeWindowsChanged|typeViewScrolled"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:accessibilityFlags="flagDefault|flagRetrieveInteractiveWindows|flagReportViewIds|flagInputMethodEditor"
     android:canRetrieveWindowContent="true"

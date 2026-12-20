@@ -1290,7 +1290,7 @@
     <string name="smartbar__a11y_show_more_actions">Показать больше действий</string>
     <string name="smartbar__a11y_hide_more_actions">Скрыть дополнительные действия</string>
     <string name="dictate__floating_button_auto_dim_summary_off">Всегда полностью виден.</string>
-    <string name="dictate__floating_button_auto_dim_summary_on">Через несколько секунд сжимается в маленькую точку; коснитесь, чтобы восстановить.</string>
+    <string name="dictate__floating_button_auto_dim_summary_on">Сжимается в маленькую точку при прокрутке и после 20 секунд бездействия, если нет активного текстового поля; пока поле активно, остаётся обычным. Касание точки только будит кнопку.</string>
     <string name="dictate__floating_button_auto_dim_title">Затухать при бездействии</string>
     <string name="dictate__floating_button_color_title">Цвет кнопки</string>
     <string name="dictate__floating_button_design_orb">Сфера</string>

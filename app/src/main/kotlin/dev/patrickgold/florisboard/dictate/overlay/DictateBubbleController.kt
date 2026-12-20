@@ -237,6 +237,18 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
     /** Idle auto-dim: shrinks/fades the bubble to a small dot after a while; restored on touch. */
     private var dimJob: Job? = null
     private var dimmed = false
+
+    /** When the user last did anything with the bubble or a field (uptime ms); the idle clock of [BubbleDimPolicy]. */
+    private var lastActivityAt = SystemClock.uptimeMillis()
+
+    /** Content scrolled since the last wake or field interaction; keeps the bubble a dot when no field is focused. */
+    private var scrolledSinceWake = false
+
+    /** The user woke the bubble during the current scroll burst; that burst does not dim it again. */
+    private var scrollSuppressed = false
+
+    /** The current touch landed on a dimmed dot: it only wakes the bubble and never records or opens the menu. */
+    private var touchWokeDot = false
     private var idleShownPrev = false
 
     /** The state of the previous emission, used to tell a successful finish (busy → idle) from a cancel. */
@@ -320,6 +332,36 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
         scope.launch {
             DictateAccessibilityService.foregroundPackage.collect { pkg -> onForegroundPackageChanged(pkg) }
         }
+        // Auto-dim by situation (see [BubbleDimPolicy]): every signal below only calls [evaluateDim].
+        scope.launch {
+            DictateAccessibilityService.scrolling.collect { scrolling ->
+                if (scrolling) {
+                    if (!scrollSuppressed) scrolledSinceWake = true
+                } else {
+                    scrollSuppressed = false
+                }
+                evaluateDim()
+            }
+        }
+        scope.launch {
+            // A field taking focus is the user turning to the bubble: wake, and restart the idle clock.
+            DictateAccessibilityService.editableFocused.collect { focused ->
+                if (focused) noteActivity()
+                evaluateDim()
+            }
+        }
+        scope.launch {
+            // A tap or a caret move in the focused field wakes the bubble, even in the middle of a scroll.
+            // Ignored with no field (a tap on a page is not a reason to bring the bubble back) and in the
+            // service while our own windows churn, so the edit buttons coming and going cannot loop.
+            DictateAccessibilityService.fieldInteraction.collect {
+                if (DictateAccessibilityService.editableFocused.value) {
+                    noteActivity(suppressScroll = true)
+                    evaluateDim()
+                }
+            }
+        }
+        scope.launch { prefs.dictate.floatingButtonAutoDim.asFlow().collect { evaluateDim() } }
         scope.launch {
             val base = combine(
                 prefs.dictate.floatingButtonEnabled.asFlow(),
@@ -436,12 +478,15 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
                 manageBackspace(state, show)
                 manageUndo(state, show)
                 reportTerminalState(state, wasShown, dictateKeyboardShown)
-                // Auto-dim only while idle and shown; restore (and stop the timer) otherwise.
+                // Auto-dim only while idle and shown; restore (and stop the timer) otherwise. Whether it
+                // dims is [BubbleDimPolicy]'s decision, asked in [evaluateDim].
                 val idleShown = state is DictateController.UiState.Idle && show
-                if (idleShown && !idleShownPrev) scheduleDim()
+                if (idleShown && !idleShownPrev) lastActivityAt = SystemClock.uptimeMillis()
                 if (!idleShown) {
                     cancelDim()
                     applyDim(false)
+                } else {
+                    evaluateDim()
                 }
                 idleShownPrev = idleShown
                 prevState = state
@@ -499,6 +544,8 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
         // Reset the dim so a re-shown bubble starts fully visible.
         cancelDim()
         dimmed = false
+        scrolledSinceWake = false
+        scrollSuppressed = false
         idleShownPrev = false
         visual?.apply {
             alpha = 1f
@@ -1044,8 +1091,7 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
                         downX = e.rawX
                         words = 0
                         repeated = false
-                        cancelDim()
-                        applyDim(false)
+                        wake()
                         buzz()
                         backspaceRepeatJob?.cancel()
                         backspaceRepeatJob = scope.launch {
@@ -1077,7 +1123,7 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
                     MotionEvent.ACTION_UP -> {
                         backspaceRepeatJob?.cancel()
                         if (!repeated && words == 0) FieldEditChannel.backspace(FieldEdit.Step.CHARACTER)
-                        scheduleDim()
+                        restartIdle()
                         true
                     }
                     MotionEvent.ACTION_CANCEL -> {
@@ -1135,8 +1181,7 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
         // nothing.
         if (prefs.dictate.longPressSendLocalModel.get() && DictateController.canLongPressLocal()) {
             if (floatingButtonTapBuzzes(context, prefs)) vibrateTap()
-            cancelDim()
-            applyDim(false)
+            wake()
             DictateController.holdForLocalModel(context)
             return
         }
@@ -1148,8 +1193,7 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
             return
         }
         if (floatingButtonTapBuzzes(context, prefs)) vibrateTap()
-        cancelDim()
-        applyDim(false)
+        wake()
         showPromptMenu()
     }
 
@@ -1368,6 +1412,7 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
             windowManager.addView(scrim, lp)
             menuAdded = true
         }
+        evaluateDim() // an open menu keeps the bubble awake
     }
 
     // --- Personal fork: live answer card ---------------------------------------------------------------
@@ -1459,19 +1504,23 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
             windowManager.addView(scrim, lp)
             answerView = scrim
         }
+        evaluateDim() // an open card keeps the bubble awake
     }
 
     private fun hideAnswerCard() {
         val v = answerView ?: return
         runCatching { windowManager.removeView(v) }
         answerView = null
+        restartIdle()
     }
 
     private fun hidePromptMenu() {
         val v = menuView
         if (menuAdded && v != null) runCatching { windowManager.removeView(v) }
+        val wasOpen = menuAdded
         menuAdded = false
         menuView = null
+        if (wasOpen) restartIdle()
     }
 
     /**
@@ -1701,7 +1750,8 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
         val longPress = Runnable {
             if (!moved) {
                 longPressFired = true
-                onLongPress()
+                // A touch on the dimmed dot only wakes it; the long-press is not for the dot.
+                if (!touchWokeDot) onLongPress()
             }
         }
         view.setOnTouchListener { v, e ->
@@ -1715,8 +1765,8 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
                     moved = false
                     longPressFired = false
                     snapAnim?.cancel()
-                    cancelDim()
-                    applyDim(false) // wake the bubble on touch
+                    touchWokeDot = dimmed
+                    wake()
                     v.postDelayed(longPress, longPressTimeout)
                     true
                 }
@@ -1747,13 +1797,14 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
                     v.removeCallbacks(longPress)
                     when {
                         longPressFired -> Unit // handled by the long-press (prompt menu)
+                        touchWokeDot && !moved -> Unit // the tap that woke the dot is only a wake
                         !moved -> onTap()
                         // When snapping is off the bubble stays where it was dropped (already clamped within
                         // the screen by ACTION_MOVE); otherwise it animates to the nearer side edge.
                         prefs.dictate.floatingButtonSnapToEdge.get() -> snapToEdge()
                     }
                     if (moved) rememberCurrentPosition()
-                    scheduleDim() // restart the idle timer after the interaction
+                    restartIdle() // restart the idle clock after the interaction
                     true
                 }
                 MotionEvent.ACTION_CANCEL -> {
@@ -2147,12 +2198,52 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
         scope.launch { prefs.dictate.floatingButtonPositions.set(BubbleAnchors.of(stored)) }
     }
 
-    private fun scheduleDim() {
+    /**
+     * The user did something with the bubble or a field: the idle clock restarts and a scroll that left the
+     * bubble a dot no longer holds it there. [suppressScroll] also stops the scroll burst in progress from
+     * dimming it again — a touch means the user wants it now, whatever the page underneath is doing.
+     */
+    private fun noteActivity(suppressScroll: Boolean = false) {
+        lastActivityAt = SystemClock.uptimeMillis()
+        scrolledSinceWake = false
+        if (suppressScroll && DictateAccessibilityService.scrolling.value) scrollSuppressed = true
+    }
+
+    /** A touch on the bubble or one of its buttons: wake it and restart the idle clock. */
+    private fun wake() {
+        noteActivity(suppressScroll = true)
+        evaluateDim()
+    }
+
+    /** The end of a touch: the idle clock starts over from here. */
+    private fun restartIdle() {
+        noteActivity()
+        evaluateDim()
+    }
+
+    private fun dimInputs() = BubbleDimPolicy.Inputs(
+        autoDimEnabled = prefs.dictate.floatingButtonAutoDim.get(),
+        idleShown = added && DictateController.state.value is DictateController.UiState.Idle,
+        overlayOpen = menuAdded || answerView != null,
+        fieldFocused = DictateAccessibilityService.editableFocused.value,
+        scrolling = DictateAccessibilityService.scrolling.value && !scrollSuppressed,
+        scrolledSinceWake = scrolledSinceWake,
+        idleMs = SystemClock.uptimeMillis() - lastActivityAt,
+    )
+
+    /**
+     * Asks [BubbleDimPolicy] whether the bubble is a dot now, applies the answer, and arms the one timer
+     * that can change it by itself. The only place that decides; every signal just calls this.
+     */
+    private fun evaluateDim() {
+        if (!scope.isActive) return
         cancelDim()
-        if (!prefs.dictate.floatingButtonAutoDim.get()) return
+        val inputs = dimInputs()
+        applyDim(BubbleDimPolicy.shouldDim(inputs))
+        val next = BubbleDimPolicy.nextCheckInMs(inputs) ?: return
         dimJob = scope.launch {
-            delay(AUTO_DIM_DELAY_MS)
-            if (added && DictateController.state.value is DictateController.UiState.Idle) applyDim(true)
+            delay(next)
+            evaluateDim()
         }
     }
 
@@ -3472,7 +3563,6 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
         private const val ERROR_HOLD_MS = 1800L
         private const val SUCCESS_HOLD_MS = 1700L
         private const val TICK_MS = 50L
-        private const val AUTO_DIM_DELAY_MS = 3500L
 
         /** How see-through the backspace is beside a bubble that has dimmed to a dot. */
         private const val EDIT_STACK_GAP_SDP = 8
