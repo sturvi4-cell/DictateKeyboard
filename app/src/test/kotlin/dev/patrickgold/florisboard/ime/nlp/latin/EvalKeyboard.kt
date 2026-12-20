@@ -65,14 +65,7 @@ internal object EvalKeyboard {
     }
 
     /** Keys within 1.3 key-widths — the ones a finger realistically lands on by mistake. */
-    val neighbours: Map<Char, List<Char>> = centres.keys.associateWith { ch ->
-        val (x, y) = centres.getValue(ch)
-        centres.entries
-            .filter { (other, p) ->
-                other != ch && sqrt((p.first - x) * (p.first - x) + (p.second - y) * (p.second - y)) <= 1.3f
-            }
-            .map { it.key }
-    }
+    val neighbours: Map<Char, List<Char>> by lazy { neighboursOf(centres) }
 
     // ── Dictionaries ─────────────────────────────────────────────────────────────────────────────
 
@@ -138,7 +131,7 @@ internal object EvalKeyboard {
     // ── Tap generation ───────────────────────────────────────────────────────────────────────────
 
     /** Dead-centre on every key: what a careful typist produces, and what a known word looks like. */
-    fun tapsFor(word: String): FloatArray {
+    fun tapsFor(word: String, centres: Map<Char, Pair<Float, Float>> = this.centres): FloatArray {
         val out = FloatArray(word.length * 2)
         word.forEachIndexed { i, ch ->
             val (x, y) = centres.getValue(ch)
@@ -149,7 +142,13 @@ internal object EvalKeyboard {
     }
 
     /** The case #295 is about: the finger lands dead-centre, on the wrong key. */
-    fun cleanNeighbourSlip(word: String, rng: Random, slips: Int): Pair<String, FloatArray>? {
+    fun cleanNeighbourSlip(
+        word: String,
+        rng: Random,
+        slips: Int,
+        centres: Map<Char, Pair<Float, Float>> = this.centres,
+        neighbours: Map<Char, List<Char>> = this.neighbours,
+    ): Pair<String, FloatArray>? {
         val chars = word.toCharArray()
         val positions = word.indices.shuffled(rng).take(slips)
         for (p in positions) {
@@ -158,11 +157,16 @@ internal object EvalKeyboard {
             chars[p] = options[rng.nextInt(options.size)]
         }
         val typed = String(chars)
-        return if (typed == word) null else typed to tapsFor(typed)
+        return if (typed == word) null else typed to tapsFor(typed, centres)
     }
 
     /** The case #242 measured: the finger is off-centre enough to land on the neighbouring key. */
-    fun noisySlip(word: String, rng: Random, sigma: Float): Pair<String, FloatArray>? {
+    fun noisySlip(
+        word: String,
+        rng: Random,
+        sigma: Float,
+        centres: Map<Char, Pair<Float, Float>> = this.centres,
+    ): Pair<String, FloatArray>? {
         val taps = FloatArray(word.length * 2)
         val typed = StringBuilder(word.length)
         word.forEachIndexed { i, ch ->
@@ -188,14 +192,43 @@ internal object EvalKeyboard {
     }
 
     /** Two adjacent characters swapped: the fingers were right, the order was not. */
-    fun transposition(word: String, rng: Random): Pair<String, FloatArray>? {
+    fun transposition(
+        word: String,
+        rng: Random,
+        centres: Map<Char, Pair<Float, Float>> = this.centres,
+    ): Pair<String, FloatArray>? {
         if (word.length < 4) return null
         val at = rng.nextInt(word.length - 1)
         if (word[at] == word[at + 1]) return null
         val chars = word.toCharArray()
         val t = chars[at]; chars[at] = chars[at + 1]; chars[at + 1] = t
         val typed = String(chars)
-        return typed to tapsFor(typed)
+        return typed to tapsFor(typed, centres)
+    }
+
+    /** A letter that never made it: the finger was too light, or too fast. */
+    fun omission(word: String, rng: Random, centres: Map<Char, Pair<Float, Float>> = this.centres): Pair<String, FloatArray>? {
+        if (word.length < 4) return null
+        val at = rng.nextInt(word.length)
+        val typed = word.removeRange(at, at + 1)
+        return typed to tapsFor(typed, centres)
+    }
+
+    /** A letter that landed twice. */
+    fun doubling(word: String, rng: Random, centres: Map<Char, Pair<Float, Float>> = this.centres): Pair<String, FloatArray>? {
+        val at = rng.nextInt(word.length)
+        val typed = word.substring(0, at + 1) + word.substring(at)
+        return typed to tapsFor(typed, centres)
+    }
+
+    /** The keys within 1.3 key-widths of each key of [centres]. */
+    fun neighboursOf(centres: Map<Char, Pair<Float, Float>>): Map<Char, List<Char>> = centres.keys.associateWith { ch ->
+        val (x, y) = centres.getValue(ch)
+        centres.entries
+            .filter { (other, p) ->
+                other != ch && sqrt((p.first - x) * (p.first - x) + (p.second - y) * (p.second - y)) <= 1.3f
+            }
+            .map { it.key }
     }
 
     // ── The decoder under test ───────────────────────────────────────────────────────────────────

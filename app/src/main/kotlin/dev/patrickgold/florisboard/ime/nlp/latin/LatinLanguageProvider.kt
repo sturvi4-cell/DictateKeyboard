@@ -2164,7 +2164,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
                         // Only when nothing of the user's own already took the auto-commit slot: two bold
                         // candidates would be a lie about which one space is going to take.
                         isEligibleForAutoCommit = allowAutoCommit && correction == lead &&
-                            personalFixes.isEmpty() && freq >= AUTOCORRECT_MIN_FREQ,
+                            personalFixes.isEmpty() && freq >= AutoCommitGate.minFreq(index.lang),
                         sourceProvider = this,
                     ),
                 )

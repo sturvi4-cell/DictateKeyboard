@@ -68,6 +68,9 @@ object AutoCommitGate {
      */
     const val MIN_FREQ = 170
 
+    /** The floor for a correction in [lang]'s dictionary: [MIN_FREQ]. */
+    fun minFreq(lang: String): Int = MIN_FREQ
+
     /**
      * Excess tap distance per tap (key-width²) a correction may cost and still be swapped in silently.
      *

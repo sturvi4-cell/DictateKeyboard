@@ -41,6 +41,12 @@ internal object CorrectionReaders {
     /** Flat cost for a candidate of a different length (a dropped or doubled letter) on the touch path. */
     private const val TOUCH_LENGTH_PENALTY = -5.0
 
+    /**
+     * Flat cost on the touch path for a candidate that is the typed word with two neighbouring letters
+     * swapped. Dearer than one tap on the key next door (about -2.5), cheaper than a letter dropped.
+     */
+    private const val TOUCH_TRANSPOSE_PENALTY = -3.0
+
     /** How many words the beam returns before scoring. */
     const val BEAM_CANDIDATES = 12
 
@@ -101,6 +107,24 @@ internal object CorrectionReaders {
             if (edit.length == folded.length) continue
             val f = freq[edit] ?: continue
             scored.putIfAbsent(edit, TouchScoring.lmPrior(f) + TOUCH_LENGTH_PENALTY + contextScore(edit))
+        }
+        // So are two letters in the wrong order: the taps were on the right keys. The beam reads `рбаоту`
+        // as four keys missed and offers whatever word that makes; `работу` was not among its candidates
+        // at all, and reached the strip only through the string reading, behind them.
+        val swapped = folded.toCharArray()
+        for (i in 0 until folded.length - 1) {
+            if (swapped[i] == swapped[i + 1]) continue
+            val t = swapped[i]; swapped[i] = swapped[i + 1]; swapped[i + 1] = t
+            val edit = String(swapped)
+            swapped[i + 1] = swapped[i]; swapped[i] = t
+            val f = freq[edit] ?: continue
+            val score = TouchScoring.lmPrior(f) + TOUCH_TRANSPOSE_PENALTY + contextScore(edit)
+            // Also a word the beam reached, by a dearer route: it is then read as the swap it is, and
+            // without a tap cost — the taps were on the right keys and say nothing about their order.
+            if (score > (scored[edit] ?: Double.NEGATIVE_INFINITY)) {
+                scored[edit] = score
+                costs.remove(edit)
+            }
         }
         if (scored.isEmpty()) return null
         val ranked = scored.entries.sortedByDescending { it.value }.take(maxCount)
